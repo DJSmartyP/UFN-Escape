@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="puzzles.css">
   <link rel="stylesheet" href="items.css?v=receiver-1">
   <link rel="stylesheet" href="operations.css?v=exits-1">
-  <link rel="stylesheet" href="terminal-shell.css?v=launch-1">
+  <link rel="stylesheet" href="terminal-shell.css?v=endings-1">
 </head>
 <body class="crt-terminal">
   <div class="noise" aria-hidden="true"></div>
@@ -196,17 +196,28 @@
       </div>
     </section>
 
-    <section id="ending" class="ending screen hidden" aria-live="polite">
+    <section id="ending" class="ending screen hidden" aria-labelledby="endingTitle">
       <div class="ending-card">
-        <figure class="departure-shot" id="departureShot" hidden>
-          <img id="departureImage" alt="The UFN shuttle clears Deadbolt’s open hangar under its own power">
-          <figcaption>EXTERIOR CAMERA · SHUTTLE AWAY</figcaption>
-        </figure>
-        <p id="endingKicker" class="eyebrow gold"></p><h1 id="endingTitle"></h1><p id="endingBody"></p>
-        <p id="commandReceipt" class="command-receipt" hidden><strong>CENTRAL COMMAND</strong> Deadbolt shuttle, we have your beacon. You’re clear of the station.</p>
-        <div class="ending-stats"><span id="endingTime"></span><span id="endingHints"></span></div>
-        <details class="mission-timing" id="missionTiming" hidden><summary>Mission checkpoint times</summary><dl id="missionSplits"></dl></details>
-        <button id="endingRestart" class="primary" type="button">Play again</button>
+        <header class="ending-header"><span>UFN COMMAND / MISSION REPORT</span><strong id="endingKicker"></strong></header>
+        <div class="ending-layout">
+          <figure class="ending-art">
+            <div class="ending-image"><img id="endingArtwork" width="1672" height="941" alt=""></div>
+            <figcaption><span>EXTERIOR CAMERA</span><strong id="endingFrame"></strong></figcaption>
+          </figure>
+          <div class="ending-report">
+            <h1 id="endingTitle" tabindex="-1"></h1><p id="endingBody"></p>
+            <div class="command-receipt">
+              <strong id="endingSender"></strong><p id="commandReceipt"></p>
+            </div>
+            <dl class="ending-stats">
+              <div><dt>TIME LEFT</dt><dd id="endingTime"></dd></div>
+              <div><dt>SYSTEMS RESTORED</dt><dd id="endingSystems"></dd></div>
+              <div><dt>HINTS USED</dt><dd id="endingHints"></dd></div>
+            </dl>
+            <button id="endingRestart" class="primary" type="button"></button>
+            <details class="mission-timing" id="missionTiming" hidden><summary>Mission checkpoint times</summary><dl id="missionSplits"></dl></details>
+          </div>
+        </div>
       </div>
     </section>
     <footer class="footer"><span>UFN // DEADBOLT SECURITY STATION · N-7</span><span>A standalone browser escape room</span></footer>
@@ -237,6 +248,6 @@
   <script src="deadbolt-briefing.js?v=room-feed-1" defer></script>
   <script src="deadbolt-audio.js?v=station-ambience-1" defer></script>
   <script src="attack-drone.js?v=launch-1" defer></script>
-  <script src="game-v2.js?v=launch-1" defer></script>
+  <script src="game-v2.js?v=endings-1" defer></script>
 </body>
 </html>

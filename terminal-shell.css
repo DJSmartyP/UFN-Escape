@@ -317,31 +317,87 @@
 .aim-assist{display:flex;align-items:center;justify-content:center;gap:8px;color:var(--crt-bright);font:700 13px var(--crt-mono);margin:8px 0}
 .aim-assist input{accent-color:#add894}
 .practice-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
-.ending.departure-confirmed{min-height:0;padding:12px 0;overflow:auto;align-items:safe center}
-.departure-confirmed .ending-card{width:min(750px,100%);max-width:none;padding:clamp(12px,2vw,24px)}
-.departure-confirmed .ending-card h1{font-size:clamp(31px,5.6vw,68px);margin:5px 0 9px}
-.departure-shot{position:relative;margin:0 0 15px;overflow:hidden;border:1px solid var(--crt-line)}
-.ending-card .departure-shot img{display:block;width:100%;height:clamp(150px,31vh,285px);object-fit:cover;object-position:center 49%}
-.departure-confirmed .departure-shot img{animation:shuttle-away 1.9s ease-out both}
-.departure-shot figcaption{position:absolute;bottom:5px;left:6px;font:700 10px var(--crt-mono);background:#07150dee;color:var(--crt-bright);padding:5px 8px}
-.ending-card .command-receipt{margin:10px auto;padding:8px 12px;background:#102217;text-align:left;font-size:14px}
-.command-receipt strong{display:block;color:var(--crt-bright);font-size:11px}
-.departure-confirmed .command-receipt{animation:command-ack .23s .7s both}
-.departure-confirmed .ending-stats{margin:12px 0}
-.mission-timing{margin:0 auto 12px;text-align:left;max-width:335px;font:13px var(--crt-mono)}
+.ending{
+  --report-accent:#caf2ae;--report-line:#466d53;--report-base:#09150f;--report-bar:#13251a;
+  min-height:0;padding:18px 0;overflow:auto;align-items:safe center
+}
+.ending[data-outcome=lost]{
+  --report-accent:#ffc49d;--report-line:#985c45;--report-base:#170e0c;--report-bar:#2b1813
+}
+.crt-terminal .ending .ending-card{
+  width:min(1180px,100%);max-width:none;padding:0;text-align:left;
+  background:var(--report-base);border-color:var(--report-line);box-shadow:0 18px 65px #0009
+}
+.ending-header,.ending-art figcaption{
+  display:flex;justify-content:space-between;align-items:center;gap:8px;
+  padding:10px 15px;color:#e4e9df;background:var(--report-bar);
+  font:700 clamp(9px,1vw,12px)/1.35 var(--crt-mono);letter-spacing:.08em
+}
+.ending-header{border-bottom:1px solid var(--report-line)}
+.ending-header strong,.ending-art figcaption strong{color:var(--report-accent)}
+.ending-header strong::before{
+  content:'';display:inline-block;width:7px;height:7px;margin-right:7px;
+  background:currentColor;box-shadow:0 0 8px currentColor
+}
+.ending-layout{display:grid;grid-template-columns:minmax(0,1.42fr) minmax(0,1fr);gap:0}
+.ending-art{display:flex;flex-direction:column;margin:0;min-width:0;border-right:1px solid var(--report-line)}
+.ending-image{position:relative;flex:1 0 auto;aspect-ratio:1.41;overflow:hidden;background:#070d10}
+.ending-image::after{
+  content:'';position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(transparent 70%,#02080745),repeating-linear-gradient(transparent 0 4px,#0002 4px 5px)
+}
+.ending-card .ending-art img{
+  position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;object-position:49% 52%;
+  animation:ending-drift 1.8s ease-out both
+}
+.ending[data-outcome=lost] .ending-art img{object-position:53% 48%;animation:none}
+.ending-art figcaption{border-block:1px solid var(--report-line)}
+.ending-report{padding:clamp(12px,2vw,25px);min-width:0}
+.crt-terminal .ending .ending-report h1{
+  color:var(--report-accent);font-size:clamp(26px,3.45vw,58px);line-height:.98;
+  letter-spacing:-.045em;margin:0 0 12px;overflow-wrap:break-word
+}
+.ending-report #endingBody{margin:0;color:#d8e3d5;font-size:clamp(12px,1.15vw,15px);line-height:1.5}
+.ending-report .command-receipt{
+  margin:13px 0;padding:9px 12px;background:var(--report-bar);
+  border-left:2px solid var(--report-accent);font:13px/1.45 var(--crt-mono)
+}
+.command-receipt strong{display:block;color:var(--report-accent);font-size:11px;margin-bottom:4px}
+.ending-report .command-receipt p{margin:0;color:#e3e6de}
+.ending[data-outcome=won] .command-receipt{animation:command-ack .23s .55s both}
+.ending-report .ending-stats{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;margin:13px 0;
+  background:var(--report-line);border:1px solid var(--report-line);
+  font:700 11px/1.25 var(--crt-mono);letter-spacing:0
+}
+.ending-stats div{padding:7px;background:var(--report-base)}
+.ending-stats dt{color:#c5cdc3;font-size:9px}
+.ending-stats dd{margin:3px 0 0;font-size:17px;color:var(--report-accent)}
+.crt-terminal .ending-report .primary{margin:0;min-height:38px;padding:8px 13px}
+#ending[data-outcome=lost] #endingRestart{background:#ffc49d;border-color:#ffc49d;color:#27140e}
+#ending[data-outcome=lost] #endingRestart:hover{background:#ffdfca}
+.mission-timing{margin:12px 0 0;text-align:left;font:13px var(--crt-mono)}
 .mission-timing summary{cursor:pointer}
 .mission-timing dl{display:grid;grid-template-columns:1fr auto;gap:5px 12px}
 .mission-timing dd{margin:0}
-@keyframes shuttle-away{from{transform:scale(1.11)}to{transform:scale(1)}}
+@keyframes ending-drift{from{transform:scale(1.065)}to{transform:scale(1)}}
 @keyframes command-ack{from{opacity:0}to{opacity:1}}
-@media(max-height:780px){
-  .departure-confirmed .ending-card h1{font-size:clamp(28px,5vw,46px)}
-  .ending-card .departure-shot img{height:clamp(140px,28vh,230px)}
+@media(min-width:721px) and (max-height:760px){
+  .ending-image{height:min(55vh,365px);aspect-ratio:auto}
+}
+@media(max-width:720px){
+  .ending{padding:10px 0}
+  .ending-layout{grid-template-columns:1fr}
+  .ending-art{border-right:0}
+  .ending-image{aspect-ratio:1.78}
+  .ending-report{padding:12px}
+  .ending-header,.ending-art figcaption{padding:7px 9px}
+  .crt-terminal .ending .ending-report h1{font-size:clamp(27px,8vw,39px)}
 }
 @media(pointer:coarse){
   .crt-terminal .panel-body .launch-wheel button{min-height:42px}
 }
 @media(prefers-reduced-motion:reduce){
   .sensor-radar i{transition:none}
-  .departure-confirmed .departure-shot img,.departure-confirmed .command-receipt{animation:none}
+  .ending-card .ending-art img,.ending[data-outcome=won] .command-receipt{animation:none}
 }

@@ -80,7 +80,7 @@ function show(screen){
   if(screen!=='game')resetCameraTransfer();
   if(screen==='intro')displayedCamera=null;
   for(const id of ['intro','briefing','game','battle','ending'])$(id).classList.toggle('hidden',id!==screen);
-  $('restartBtn').hidden=screen==='intro'||screen==='briefing';
+  $('restartBtn').hidden=screen==='intro'||screen==='briefing'||screen==='ending';
   $('topBar').inert=screen==='briefing';
   if(screen!=='briefing')DeadboltBriefing.reveal();
   DeadboltAudio.screen(screen);
@@ -137,6 +137,18 @@ function elapsedLabel(ms){
   const seconds=Math.max(0,Math.floor(ms/1000));
   return `${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}`;
 }
+const missionEndings={
+  won:{
+    status:'SHUTTLE CLEAR',title:'YOU ESCAPED DEADBOLT.',body:'Bucket fired the manual launch relay and your shuttle cleared the station.',
+    image:'assets/ending-shuttle-clear.webp',alt:'The UFN shuttle burns away from Deadbolt over the planet’s blue horizon.',
+    frame:'DEPARTURE CONFIRMED',sender:'CENTRAL COMMAND',message:'Deadbolt shuttle, we have your beacon. You’re clear of the station.',retry:'Play again'
+  },
+  lost:{
+    status:'SIGNAL LOST',title:'DEADBOLT SELF-DESTRUCTED.',body:'The countdown reached zero before your shuttle could launch.',
+    image:'assets/ending-signal-lost.webp',alt:'The derelict Deadbolt station breaks apart in orbit.',
+    frame:'FINAL EXTERIOR FRAME',sender:'EMERGENCY RECORD',message:'Scuttle triggered. Shuttle departure unconfirmed. R-7 “Bucket” uplink lost.',retry:'Retry mission'
+  }
+};
 function finish(win){
   if(!state.ended){
     state.ended=win?'won':'lost';
@@ -145,22 +157,30 @@ function finish(win){
     if(win)DeadboltAudio.cue('connect');
   }
   if(panel.open)panel.close();
-  $('departureShot').hidden=!win;
-  $('commandReceipt').hidden=!win;
-  if(win)$('departureImage').src='assets/shuttle-away.webp';
-  $('ending').classList.toggle('departure-confirmed',win);
-  $('endingKicker').textContent=win?'MISSION COMPLETE // SHUTTLE AWAY':'MISSION FAILED // SCUTTLE COMPLETE';
-  $('endingTitle').textContent=win?'YOU ESCAPED DEADBOLT.':'DEADBOLT SELF-DESTRUCTED.';
-  $('endingBody').textContent=win?'R-7 “Bucket” fired the manual launch relay.':'The scuttle timer expired while your shuttle was still at the station.';
+  const report=state.ended==='won'?missionEndings.won:missionEndings.lost;
+  $('ending').dataset.outcome=state.ended;
+  const art=$('endingArtwork');
+  art.alt=report.alt;
+  art.src=report.image;
+  $('endingKicker').textContent=report.status;
+  $('endingTitle').textContent=report.title;
+  $('endingBody').textContent=report.body;
+  $('endingFrame').textContent=report.frame;
+  $('endingSender').textContent=report.sender;
+  $('commandReceipt').textContent=report.message;
+  $('endingRestart').textContent=report.retry;
   const finishedAt=state.finishedAt||Date.now();
-  $('endingTime').textContent=win?`${elapsedLabel(state.deadline-finishedAt)} REMAINING`:'SCUTTLE COMPLETE';
-  $('endingHints').textContent=`${state.hintsUsed} HINT${state.hintsUsed===1?'':'S'} USED`;
+  $('endingTime').textContent=state.ended==='won'?elapsedLabel(state.deadline-finishedAt):'0:00';
+  $('endingSystems').textContent=`${checklist.filter(([flag])=>state[flag]).length} / ${checklist.length}`;
+  $('endingHints').textContent=String(state.hintsUsed);
+  $('missionTiming').open=false;
   $('missionTiming').hidden=!state.startedAt;
   $('missionSplits').innerHTML=timingStages
     .filter(([flag])=>state.checkpoints[flag]!==undefined)
     .map(([flag,label])=>`<dt>${label}</dt><dd>${elapsedLabel(state.checkpoints[flag])}</dd>`).join('')+
     (state.startedAt?`<dt>Total elapsed</dt><dd>${elapsedLabel(finishedAt-state.startedAt)}</dd>`:'');
   show('ending');
+  $('endingTitle').focus?.({preventScroll:true});
 }
 function tick(){if(!state.started||state.ended)return;const left=Math.max(0,state.deadline-Date.now());const time=`${String(Math.floor(Math.ceil(left/1000)/60)).padStart(2,'0')}:${String(Math.ceil(left/1000)%60).padStart(2,'0')}`;$('timer').textContent=time;$('battleTimer').textContent=time;if(left===0)finish(false);}
 
