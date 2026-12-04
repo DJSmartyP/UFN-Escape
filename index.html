@@ -8,25 +8,55 @@
   <title>Operation Deadbolt — Browser Escape Room</title>
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="rooms.css">
-  <link rel="stylesheet" href="battle.css?v=attack-drone-1">
-  <link rel="stylesheet" href="terminal.css?v=attack-drone-1">
+  <link rel="stylesheet" href="battle.css?v=audio-1">
+  <link rel="stylesheet" href="terminal.css?v=audio-1">
   <link rel="stylesheet" href="puzzles.css">
-  <link rel="stylesheet" href="items.css?v=attack-drone-1">
-  <link rel="stylesheet" href="operations.css?v=attack-drone-1">
+  <link rel="stylesheet" href="items.css?v=audio-1">
+  <link rel="stylesheet" href="operations.css?v=audio-1">
 </head>
 <body>
   <div class="noise" aria-hidden="true"></div>
   <main class="shell">
     <header class="topbar">
       <div class="brand"><img src="ufn-logo.webp" alt="United Federated Navy emblem"><div><span class="eyebrow">United Federated Navy</span><strong>OPERATION DEADBOLT</strong></div></div>
-      <div class="top-actions"><span class="build-tag">INTERACTIVE MISSION // 01</span><button class="text-button" id="restartBtn" type="button">Restart mission</button></div>
+      <div class="top-actions"><span class="build-tag">INTERACTIVE MISSION // 01</span><button class="sound-toggle" id="soundToggle" type="button" aria-label="Mute sound" aria-pressed="false"><span aria-hidden="true" id="soundIcon">◖))</span> <span id="soundLabel">Sound on</span></button><button class="text-button" id="restartBtn" type="button">Restart mission</button></div>
     </header>
 
-    <section id="intro" class="terminal-intro screen">
-      <div class="terminal-frame"><div class="terminal-top"><span>RECEIVING // UFN CENTRAL COMMAND</span><span>SECURE CHANNEL // N-7</span><span class="terminal-led">TRANSMISSION RECEIVED</span></div>
-        <div class="terminal-main"><div class="terminal-copy"><div class="terminal-prompt">&gt; FROM UFN CENTRAL COMMAND / TO SHUTTLE N-7</div><h1>OPERATION<br><em>DEADBOLT</em></h1><p class="terminal-lede">Deadbolt was a UFN security station that screened traffic through the outer cordon. The fleet mothballed it years ago. When its emergency beacon came back online, your crew docked to recover the security recorder.</p><div class="terminal-log"><span>&gt; STATION SYSTEMS: OFFLINE</span><span>&gt; SHUTTLE DOORS: LOCKED</span><span>&gt; MAINTENANCE DRONE R-7 “BUCKET”: STANDBY</span><span>&gt; SELF-DESTRUCT: 60:00</span></div><p class="terminal-brief">The station woke in lockdown. A power surge jammed your shuttle doors and killed the automatic launch controls. You’re already aboard, trapped in the cradle, and the station’s independent scuttle sequence is armed. Central Command has held the countdown for this transmission. Once the channel closes, you have <strong>60 minutes</strong>. Use your shuttle terminal to take control of maintenance drone R-7, nicknamed “Bucket”. Restore the launch systems and fire the bay’s manual launch relay.</p><form id="loginForm" class="login-form"><label for="callsign">OPERATOR CALLSIGN</label><div><input id="callsign" name="callsign" maxlength="18" value="UFN-OPERATOR" autocomplete="nickname"><button class="primary" type="submit">Close briefing &amp; begin mission</button></div><small>The countdown starts when you close this briefing. Progress saves in this browser.</small></form></div>
-        <div class="drone-monitor" aria-label="Drone camera preview of derelict station"><div class="drone-image"></div><div class="monitor-scan"></div><div class="monitor-crosshair" aria-hidden="true">＋</div><span class="monitor-top">CAM 01 / R-7 “BUCKET”</span><span class="monitor-bottom">FEED STANDBY · REMOTE MANIPULATOR READY</span></div></div>
-        <div class="terminal-bottom"><span>UFN // REMOTE MAINTENANCE DIVISION</span><span>END TRANSMISSION // CENTRAL COMMAND</span></div></div>
+    <section id="intro" class="screen operation-cover" aria-label="Operation Deadbolt title screen">
+      <div class="cover-camera" aria-hidden="true"></div>
+      <div class="cover-copy">
+        <p class="eyebrow gold">United Federated Navy</p>
+        <h1>Operation <em>Deadbolt</em></h1>
+        <p>A 60-minute escape room. You’re locked in a shuttle aboard a derelict UFN security station.</p>
+        <button type="button" id="openBriefing" class="primary">Open Command transmission</button>
+      </div>
+      <div class="cover-status"><span>SECURE CHANNEL / N-7</span><span>MESSAGE WAITING</span></div>
+    </section>
+
+    <section id="briefing" class="terminal-intro screen hidden" aria-labelledby="briefingTitle">
+      <div class="terminal-frame">
+        <div class="terminal-top"><span>RECEIVING // UFN CENTRAL COMMAND</span><span>SECURE CHANNEL // N-7</span><span class="terminal-led">TRANSMISSION RECEIVED</span></div>
+        <div class="briefing-grid">
+          <div class="briefing-copy">
+            <p class="terminal-prompt">FROM UFN CENTRAL COMMAND / TO SHUTTLE N-7</p>
+            <h2 id="briefingTitle" tabindex="-1">Central Command</h2>
+            <p>Deadbolt was a UFN security station that screened traffic through the outer cordon. The fleet mothballed it years ago. Your crew docked after its emergency beacon came back online.</p>
+            <p>Deadbolt entered lockdown. Your shuttle doors are jammed and the automatic launch controls are offline. We’ve held the self-destruct countdown for this transmission. When you close the channel, you have <strong>60 minutes</strong>.</p>
+            <p>Take control of maintenance drone <strong>R-7, nicknamed “Bucket”</strong>. Restore the station and launch your shuttle from the bay controls. If the Ghosts attack, switch to the UFN Attack Drone.</p>
+            <button type="button" id="replayBriefing" class="secondary">Replay transmission</button>
+          </div>
+          <aside class="briefing-console">
+            <div class="terminal-log"><span>&gt; STATION SYSTEMS: OFFLINE</span><span>&gt; SHUTTLE DOORS: LOCKED</span><span>&gt; R-7 “BUCKET”: STANDBY</span><span>&gt; SELF-DESTRUCT: 60:00</span></div>
+            <form id="loginForm" class="login-form">
+              <label for="callsign">OPERATOR CALLSIGN</label>
+              <input id="callsign" name="callsign" maxlength="18" value="UFN-OPERATOR" autocomplete="nickname">
+              <button class="primary" type="submit">Close briefing &amp; begin mission</button>
+              <small>The countdown starts when you close this briefing.</small>
+            </form>
+          </aside>
+        </div>
+        <div class="terminal-bottom"><span>UFN // REMOTE OPERATIONS</span><span>END TRANSMISSION</span></div>
+      </div>
     </section>
 
     <section id="battle" class="battle screen hidden" aria-label="Defense encounter">
@@ -92,7 +122,7 @@
   </main>
 
   <dialog id="panel" aria-labelledby="panelTitle">
-    <div class="panel-head"><div><span class="eyebrow gold" id="panelKicker"></span><h2 id="panelTitle"></h2></div><button id="closePanel" class="close" type="button" aria-label="Close panel">×</button></div>
+    <div class="panel-head"><div><span class="eyebrow gold" id="panelKicker"></span><h2 id="panelTitle"></h2></div><div class="panel-actions"><button class="sound-toggle" id="panelSoundToggle" type="button" aria-label="Mute sound" aria-pressed="false">◖))</button><button id="closePanel" class="close" type="button" aria-label="Close panel">×</button></div></div>
     <p class="saved-notice panel-saved" id="panelSaved" role="status"></p>
     <p id="panelFeedback" class="feedback" role="status"></p>
     <div class="panel-workspace">
@@ -109,7 +139,8 @@
       <div id="panelBody" class="panel-body"></div>
     </div>
   </dialog>
-  <script src="attack-drone.js?v=attack-drone-1" defer></script>
-  <script src="game-v2.js?v=attack-drone-1" defer></script>
+  <script src="deadbolt-audio.js?v=audio-1" defer></script>
+  <script src="attack-drone.js?v=audio-1" defer></script>
+  <script src="game-v2.js?v=audio-1" defer></script>
 </body>
 </html>

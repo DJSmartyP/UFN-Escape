@@ -121,3 +121,32 @@
   .battle-live .power-routing{grid-row:2}
   .power-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 }
+/* Title, incoming message, and the audio control shared by every screen. */
+.sound-toggle{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;background:#102839;border:1px solid #557888;padding:6px 8px;color:#e6f2f5;font:700 12px Consolas,monospace}
+.sound-toggle[aria-pressed=true]{color:#b2bec5;border-color:#596777}
+#soundIcon{color:#ecc77d}
+.operation-cover{position:relative;isolation:isolate;overflow:hidden;min-height:min(690px,77vh);display:grid;align-items:center;margin:16px 0 24px;background:#0b1c2c;border:1px solid #5d7789}
+.cover-camera{position:absolute;z-index:-1;inset:0;background:linear-gradient(90deg,#061424f5,#0a192ba3 47%,#06142442),url('assets/shuttle-bay.png') center 52%/cover}
+.cover-copy{padding:clamp(23px,7vw,100px);max-width:760px}
+.cover-copy h1{font:800 clamp(56px,8vw,110px)/.85 'Barlow Condensed',Impact,sans-serif;text-transform:uppercase;margin:12px 0 19px}
+.cover-copy h1 em{display:block;color:#efc878;font-style:normal}
+.cover-copy>p:not(.eyebrow){max-width:39ch;font-size:clamp(16px,2vw,20px);line-height:1.55;color:#d5e1e9;margin:0 0 24px}
+.cover-status{position:absolute;bottom:0;left:0;right:0;display:flex;justify-content:space-between;gap:6px;padding:10px 14px;background:#0a2033e8;border-top:1px solid #4c7188;color:#cee1ea;font:700 11px Consolas,monospace}
+.briefing-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(260px,1fr)}
+.briefing-copy,.briefing-console{padding:clamp(19px,4vw,52px)}
+.briefing-copy h2{color:#edca80;font:800 clamp(38px,6vw,75px)/.95 'Barlow Condensed',Impact,sans-serif;margin:6px 0 19px}
+.briefing-copy p:not(.terminal-prompt){color:#d3e1e8;font-size:16px;line-height:1.62}
+.briefing-copy p strong{color:#f2d392}
+.briefing-console{background:#0d2334;border-left:1px solid #4b687a}
+.briefing-console .terminal-log{margin-top:0}
+.briefing-console .login-form input{width:100%;max-width:none;margin-bottom:10px}
+.briefing-console .login-form button{width:100%;white-space:normal}
+@media(max-width:700px){
+  .briefing-grid{grid-template-columns:1fr}
+  .briefing-console{border-left:0;border-top:1px solid #4b687a}
+  .operation-cover{min-height:510px}
+  .cover-camera{background-position:62% center}
+  .top-actions{gap:7px}
+}
+@media(max-width:390px){.sound-toggle{font-size:11px;padding-inline:5px}.brand strong{font-size:13px}.top-actions .text-button{font-size:10px}}
+.panel-actions{display:flex;align-items:center;gap:7px;flex:none}

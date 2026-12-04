@@ -55,10 +55,29 @@ const roomGates={
 const roomAvailable=room=>!roomGates[room.id]||roomGates[room.id].ready();
 const save = () => localStorage.setItem(SAVE_KEY,JSON.stringify(state));
 const restored = () => checklist.every(([key])=>state[key]);
-function show(screen){for(const id of ['intro','game','battle','ending'])$(id).classList.toggle('hidden',id!==screen);}
+function show(screen){
+  for(const id of ['intro','briefing','game','battle','ending'])$(id).classList.toggle('hidden',id!==screen);
+  $('restartBtn').hidden=screen==='intro'||screen==='briefing';
+  DeadboltAudio.screen(screen);
+}
+function renderSoundButton(){
+  const muted=DeadboltAudio.isMuted();
+  const label=muted?'Unmute sound':'Mute sound';
+  for(const button of [$('soundToggle'),$('panelSoundToggle')]){
+    button.setAttribute('aria-pressed',String(muted));
+    button.setAttribute('aria-label',label);
+    button.title=label;
+  }
+  $('soundLabel').textContent=muted?'Muted':'Sound on';
+  $('soundIcon').textContent=muted?'◖×':'◖))';
+  $('panelSoundToggle').textContent=muted?'◖×':'◖))';
+  $('replayBriefing').disabled=muted;
+  $('replayBriefing').textContent=muted?'Unmute to replay':'Replay transmission';
+}
 function status(message){state.message=message;$('eventLine').textContent=message;save();}
 function feedback(message,type=''){
   const line=$('panelFeedback');
+  if(type==='error'||type==='success')DeadboltAudio.cue(type);
   line.textContent=message;
   line.className=`feedback ${type}`;
   if(type==='error'&&panel.open)line.scrollIntoView?.({block:'nearest'});
@@ -72,7 +91,7 @@ function setPanel(kicker,title,body){
   if(!panel.open)panel.showModal();
   $('panelSaved').textContent=latestRecovery;
 }
-function start(){const name=$('callsign').value.trim().slice(0,18)||'UFN-OPERATOR';state=blankState();latestRecovery='';state.operator=name;state.started=true;state.deadline=Date.now()+LIMIT_MS;save();show('game');render();}
+function start(){const name=$('callsign').value.trim().slice(0,18)||'UFN-OPERATOR';state=blankState();latestRecovery='';state.operator=name;state.started=true;state.deadline=Date.now()+LIMIT_MS;save();show('game');DeadboltAudio.cue('connect');render();}
 function restart(){if(state.started&&!state.ended&&!confirm('Restart the mission and clear all drone progress?'))return;state=blankState();latestRecovery='';save();if(panel.open)panel.close();show('intro');}
 function finish(win){if(!state.ended){state.ended=win?'won':'lost';save();}if(panel.open)panel.close();show('ending');$('endingKicker').textContent=win?'MISSION COMPLETE // SHUTTLE AWAY':'MISSION FAILED // SCUTTLE COMPLETE';$('endingTitle').textContent=win?'YOU ESCAPED DEADBOLT.':'DEADBOLT SELF-DESTRUCTED.';$('endingBody').textContent=win?'R-7 “Bucket” fired the manual launch relay. Your shuttle cleared the bay before Deadbolt self-destructed.':'The scuttle timer expired while your shuttle was still at the station.';const left=Math.max(0,state.deadline-Date.now());$('endingTime').textContent=win?`${Math.ceil(left/60000)} MIN REMAINING`:'60 MIN ELAPSED';$('endingHints').textContent=`${state.hintsUsed} HINT${state.hintsUsed===1?'':'S'} USED`;}
 function tick(){if(!state.started||state.ended)return;const left=Math.max(0,state.deadline-Date.now());const time=`${String(Math.floor(Math.ceil(left/1000)/60)).padStart(2,'0')}:${String(Math.ceil(left/1000)%60).padStart(2,'0')}`;$('timer').textContent=time;$('battleTimer').textContent=time;if(left===0)finish(false);}
@@ -165,6 +184,7 @@ function record(...keys){
   const added=[...new Set(keys)].filter(key=>itemInfo[key]&&!state.found.includes(key));
   if(!added.length)return;
   state.found.push(...added);
+  DeadboltAudio.cue('save');
   save();
   latestRecovery='Last saved: '+added.map(key=>itemLabel(key)+' → '+(itemInfo[key].kind==='cargo'?'cargo':'evidence log')).join(' · ');
   renderInventory();
@@ -299,6 +319,7 @@ function openObject(key){
   const clue={shuttle:'cradlePlate',habLog:'habLog',schematic:'schematic',beacon:'beacon',sweep:'sweep',cipherWheel:'cipherWheel',iffManual:'iffManual',launchProtocol:'launchProtocol'}[key];
   if(clue)record(clue);
   const applied=applyHeldItem(key);
+  DeadboltAudio.cue(applied?'grab':'inspect');
   setPanel(room.deck,names[key],views[key]()+ (key==='shuttle'?artifact('cradlePlate'):''));
   if(applied)feedback(applied,'success');
   else if(state.heldItem)feedback(itemMismatch(key),'error');
@@ -359,6 +380,7 @@ function handleRelay(action,value){
   }else return;
   save();
   feedback('');
+  DeadboltAudio.cue('click');
   updateRelay(action,value);
 }
 function decodedPreview(){
@@ -384,6 +406,7 @@ function wheelConsole(decoder){
 function turnWheel(step){
   if(state.room!=='operations'||state.decoded||![1,-1].includes(step))return;
   state.wheelShift=(state.wheelShift+step+26)%26;
+  DeadboltAudio.cue('wheel');
   save();
   $('wheelDial').innerHTML=dialMarkup();
   $('wheelAlignment').textContent=`Plain A aligns with signal ${alphabet[state.wheelShift]}.`;
@@ -452,6 +475,8 @@ const contacts=[{name:'UFN-12',bearing:45,handshake:'4-3-7'},{name:'UFN-34',bear
 function updateAfter(key,message){if(message)status(message);save();render();if(key)openObject(key);}
 function act(name,value,index){
   if(state.ended)return;
+  if(['rotate-pipe','breaker','toggle-hostile','release-clamps','open-tunnel'].includes(name))DeadboltAudio.cue('click');
+  if(['equip-item','take-badge','take-locker','peel-tag','open-cartridge'].includes(name))DeadboltAudio.cue('grab');
   if(name==='pin-clue'){pinClue(value);return;}
   if(name==='view-pin'&&state.pinned.includes(value)){
     state.activePin=value;
@@ -536,6 +561,7 @@ const battlePower={
 function setBattlePower(value){
   const battle=state.battle;
   if(!battle||battle.status!=='active'||!Object.hasOwn(battlePower,value))return;
+  if(battle.powerMode!==value)DeadboltAudio.cue('shift');
   battle.powerMode=value;
   save();
   renderBattle();
@@ -556,6 +582,7 @@ function startBattle(){
   if(!state.armed||state.defense||state.ended)return;
   if(panel.open)panel.close();
   state.battle=DeadboltAttack.create();
+  DeadboltAudio.prepareBattle();
   resetFlightInput();
   save();
   show('battle');
@@ -565,6 +592,8 @@ function startBattle(){
 function deployAttackDrone(){
   if(state.battle?.status!=='ready'||state.ended)return;
   state.battle.status='active';
+  DeadboltAudio.battlefield();
+  DeadboltAudio.cue('connect');
   state.battle.message='UFN Attack Drone launched. Intercept hostile craft before they reach Deadbolt.';
   lastFlightFrame=0;
   save();
@@ -591,19 +620,24 @@ function advanceBattle(seconds,input={}){
   if(!battle||battle.status!=='active')return;
   const plan=enemyWaves[battle.wave];
   const mode=battlePower[battle.powerMode]||battlePower.balanced;
-  DeadboltAttack.step(battle,seconds,input,plan,mode);
+  DeadboltAttack.step(battle,seconds,input,plan,mode,DeadboltAudio.cue);
   if(battle.shields<=0){
     battle.status='failed';
+    DeadboltAudio.battleEnded();
+    DeadboltAudio.cue('error');
     status('Ghost assault breached the station. Defense retry required.');
   }else if(battle.spawnIndex===plan.length&&!battle.enemies.length){
     if(battle.wave===enemyWaves.length-1){
       battle.status='won';
+      DeadboltAudio.battleEnded();
+      DeadboltAudio.cue('success');
       state.defense=true;
       state.overrideKey=true;
       record('overrideKey');
       status('Ghost assault repelled. Shuttle override key saved to drone cargo.');
     }else{
       battle.wave++;
+      DeadboltAudio.cue('shift');
       battle.elapsed=-2;
       battle.spawnIndex=0;
       battle.bolts=[];
@@ -716,11 +750,30 @@ $('unpinClue').addEventListener('click',()=>{
   renderEvidence();
   if(!state.activePin)$('pinPicker').focus();
 });
+$('openBriefing').addEventListener('click',()=>{
+  show('briefing');
+  $('briefingTitle').focus?.({preventScroll:true});
+  DeadboltAudio.briefing();
+});
+$('replayBriefing').addEventListener('click',()=>DeadboltAudio.briefing());
+function toggleSound(){
+  DeadboltAudio.toggle(state.battle?.status==='active');
+  renderSoundButton();
+}
+$('soundToggle').addEventListener('click',toggleSound);
+$('panelSoundToggle').addEventListener('click',toggleSound);
+document.addEventListener('pointerdown',()=>{
+  DeadboltAudio.unlock();
+  if(state.battle?.status==='active')DeadboltAudio.battlefield();
+},{capture:true});
+document.addEventListener('visibilitychange',()=>DeadboltAudio.background(document.hidden,state.battle?.status==='active'&&!state.ended));
+renderSoundButton();
 $('loginForm').addEventListener('submit',event=>{event.preventDefault();start();});
 $('restartBtn').addEventListener('click',restart);$('endingRestart').addEventListener('click',restart);$('closePanel').addEventListener('click',()=>panel.close());$('hintBtn').addEventListener('click',hint);
 $('prevRoom').addEventListener('click',()=>moveRoom(-1));$('nextRoom').addEventListener('click',()=>moveRoom(1));$('battleRetry').addEventListener('click',retryBattle);$('battleReturn').addEventListener('click',returnFromBattle);
 document.addEventListener('keydown',event=>{
   if(panel.open||event.altKey||event.ctrlKey||event.metaKey)return;
+  DeadboltAudio.unlock();
   const key=event.key.toLowerCase();
   if(state.battle?.status==='active'){
     const powerKey={1:'shields',2:'balanced',3:'battery'}[key];

@@ -18,15 +18,17 @@ const DeadboltAttack=(()=>{
       message:'Launch the UFN Attack Drone to defend Deadbolt.'
     };
   }
-  function hit(b,damage,message){
+  function hit(b,damage,message,cue){
+    cue('impact');
     b.shields=Math.max(0,b.shields-damage);
     b.chain=0;
     b.timeSinceImpact=0;
     b.invulnerable=.7;
     b.message=message;
   }
-  function fire(b){
+  function fire(b,cue){
     if(b.energy<.55||b.cooldown>0)return;
+    cue('fire');
     b.energy-=.55;
     b.cooldown=.18;
     const drone=b.drone;
@@ -36,7 +38,7 @@ const DeadboltAttack=(()=>{
     const vy=closest?bounds((closest.y-drone.y)*3,-105,105):0;
     b.shots.push({x:drone.x+33,y:drone.y,vx:640,vy});
   }
-  function step(b,dt,input,plan,power){
+  function step(b,dt,input,plan,power,cue=()=>{}){
     if(b.status!=='active')return;
     b.elapsed+=dt;
     b.time+=dt;
@@ -61,10 +63,11 @@ const DeadboltAttack=(()=>{
       b.effects.push({x:drone.x,y:drone.y,life:.38,color:'#69e3ff',size:62});
       drone.x=bounds(drone.x+lateral*100,82,520);
       drone.y=bounds(drone.y+direction*100,34,height-34);
+      cue('dodge');
       b.dashCooldown=2.2;
       b.invulnerable=.55;
     }
-    if(input.fire)fire(b);
+    if(input.fire)fire(b,cue);
     while(b.spawnIndex<plan.length&&plan[b.spawnIndex].at<=b.elapsed){
       const spec=plan[b.spawnIndex++];
       const y=55+spec.lane*(height-110)/4;
@@ -81,6 +84,7 @@ const DeadboltAttack=(()=>{
         enemy.shot-=dt;
         if(enemy.shot<=0){
           enemy.shot=stats.fire;
+          cue('hostile');
           const angle=Math.atan2(drone.y-enemy.y,enemy.x-drone.x);
           for(const spread of enemy.type==='bomber'?[-.22,0,.22]:[0]){
             b.bolts.push({x:enemy.x-25,y:enemy.y,vx:-235*Math.cos(angle+spread),vy:235*Math.sin(angle+spread)});
@@ -96,9 +100,10 @@ const DeadboltAttack=(()=>{
       enemy.hp--;
       enemy.flash=.12;
       if(enemy.hp>0)continue;
+      cue('explosion');
       const friendly=enemy.type==='decoy';
       b.effects.push({x:enemy.x,y:enemy.y,life:.52,color:friendly?'#73bafa':'#ffaf52',size:craft[enemy.type].size});
-      if(friendly){hit(b,2,'Friendly fire. Spare the shuttles marked UFN.');continue;}
+      if(friendly){hit(b,2,'Friendly fire. Spare the shuttles marked UFN.',cue);continue;}
       b.kills++;
       b.chain++;
       b.score+=100*craft[enemy.type].hp+Math.min(b.chain,8)*20;
@@ -108,7 +113,7 @@ const DeadboltAttack=(()=>{
       bolt.x+=bolt.vx*dt;bolt.y+=bolt.vy*dt;
       if(distance(drone,bolt)<25&&!b.invulnerable){
         bolt.spent=true;
-        hit(b,1,'Attack Drone hit. Dodge incoming fire.');
+        hit(b,1,'Attack Drone hit. Dodge incoming fire.',cue);
       }
     }
     for(const enemy of b.enemies){
@@ -116,16 +121,17 @@ const DeadboltAttack=(()=>{
       if(distance(drone,enemy)<38&&!b.invulnerable){
         enemy.hp=0;
         b.effects.push({x:enemy.x,y:enemy.y,life:.45,color:'#ff9562',size:62});
-        hit(b,1.5,'Collision. Keep clear of incoming craft.');
+        hit(b,1.5,'Collision. Keep clear of incoming craft.',cue);
       }else if(enemy.x<perimeter){
         enemy.hp=0;
-        hit(b,craft[enemy.type].damage,'A Ghost reached the station perimeter.');
+        hit(b,craft[enemy.type].damage,'A Ghost reached the station perimeter.',cue);
       }
     }
     for(const drop of b.drops){
       drop.x-=125*dt;
       if(distance(drone,drop)<68){
         drop.spent=true;
+        cue('pickup');
         if(drop.kind==='charge')b.energy=Math.min(6,b.energy+2);
         else b.shields=Math.min(6,b.shields+1);
         b.score+=50;
