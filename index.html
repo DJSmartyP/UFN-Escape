@@ -8,11 +8,11 @@
   <title>Operation Deadbolt — Browser Escape Room</title>
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="rooms.css">
-  <link rel="stylesheet" href="battle.css?v=audio-1">
-  <link rel="stylesheet" href="terminal.css?v=audio-1">
+  <link rel="stylesheet" href="battle.css?v=audio-2">
+  <link rel="stylesheet" href="terminal.css?v=audio-2">
   <link rel="stylesheet" href="puzzles.css">
-  <link rel="stylesheet" href="items.css?v=audio-1">
-  <link rel="stylesheet" href="operations.css?v=audio-1">
+  <link rel="stylesheet" href="items.css?v=audio-2">
+  <link rel="stylesheet" href="operations.css?v=audio-2">
 </head>
 <body>
   <div class="noise" aria-hidden="true"></div>
@@ -40,9 +40,13 @@
           <div class="briefing-copy">
             <p class="terminal-prompt">FROM UFN CENTRAL COMMAND / TO SHUTTLE N-7</p>
             <h2 id="briefingTitle" tabindex="-1">Central Command</h2>
-            <p>Deadbolt was a UFN security station that screened traffic through the outer cordon. The fleet mothballed it years ago. Your crew docked after its emergency beacon came back online.</p>
-            <p>Deadbolt entered lockdown. Your shuttle doors are jammed and the automatic launch controls are offline. We’ve held the self-destruct countdown for this transmission. When you close the channel, you have <strong>60 minutes</strong>.</p>
-            <p>Take control of maintenance drone <strong>R-7, nicknamed “Bucket”</strong>. Restore the station and launch your shuttle from the bay controls. If the Ghosts attack, switch to the UFN Attack Drone.</p>
+            <blockquote class="command-message">
+              <p>Deadbolt shuttle, Central Command. You were due to leave in the shuttle once your team was back aboard. That’s still your only way out. <strong>Teleport is jammed</strong>, and the nearest UFN ship is more than an hour away.</p>
+              <p>We’re reading a <strong>sixty-minute self-destruct warning</strong> from Deadbolt. We know you made it back aboard. We can see the shuttle is still in the bay.</p>
+              <p>There’s one other signal coming through. Maintenance drone <strong>R-7</strong>. The dock crew called it <strong>“Bucket”</strong>. It’s the only thing on the station we can still reach.</p>
+              <p>Get clear of Deadbolt. We’ll be listening. Central Command out.</p>
+            </blockquote>
+            <p class="briefing-postscript"><strong>Terminal notice</strong> · The countdown is held while this briefing is open. Closing it starts the clock.</p>
             <button type="button" id="replayBriefing" class="secondary">Replay transmission</button>
           </div>
           <aside class="briefing-console">
@@ -51,7 +55,6 @@
               <label for="callsign">OPERATOR CALLSIGN</label>
               <input id="callsign" name="callsign" maxlength="18" value="UFN-OPERATOR" autocomplete="nickname">
               <button class="primary" type="submit">Close briefing &amp; begin mission</button>
-              <small>The countdown starts when you close this briefing.</small>
             </form>
           </aside>
         </div>
@@ -139,8 +142,8 @@
       <div id="panelBody" class="panel-body"></div>
     </div>
   </dialog>
-  <script src="deadbolt-audio.js?v=audio-1" defer></script>
-  <script src="attack-drone.js?v=audio-1" defer></script>
-  <script src="game-v2.js?v=audio-1" defer></script>
+  <script src="deadbolt-audio.js?v=audio-2" defer></script>
+  <script src="attack-drone.js?v=audio-2" defer></script>
+  <script src="game-v2.js?v=audio-2" defer></script>
 </body>
 </html>

@@ -150,3 +150,6 @@
 }
 @media(max-width:390px){.sound-toggle{font-size:11px;padding-inline:5px}.brand strong{font-size:13px}.top-actions .text-button{font-size:10px}}
 .panel-actions{display:flex;align-items:center;gap:7px;flex:none}
+
+.command-message{margin:0;padding:0 0 0 15px;border-left:2px solid #688c98}
+.briefing-copy .briefing-postscript{padding:9px 10px;background:#102b3a;border-left:2px solid #c7a762;color:#c4dbe2;font-size:13px}
