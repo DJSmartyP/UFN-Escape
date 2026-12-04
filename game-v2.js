@@ -58,6 +58,7 @@ const restored = () => checklist.every(([key])=>state[key]);
 function show(screen){
   for(const id of ['intro','briefing','game','battle','ending'])$(id).classList.toggle('hidden',id!==screen);
   $('restartBtn').hidden=screen==='intro'||screen==='briefing';
+  if(screen!=='briefing')DeadboltBriefing.reveal();
   DeadboltAudio.screen(screen);
 }
 function renderSoundButton(){
@@ -753,11 +754,12 @@ $('unpinClue').addEventListener('click',()=>{
 $('openBriefing').addEventListener('click',()=>{
   show('briefing');
   $('briefingTitle').focus?.({preventScroll:true});
-  DeadboltAudio.briefing();
+  DeadboltBriefing.start(DeadboltAudio.briefing());
 });
-$('replayBriefing').addEventListener('click',()=>DeadboltAudio.briefing());
+$('replayBriefing').addEventListener('click',()=>DeadboltBriefing.start(DeadboltAudio.briefing()));
+$('revealBriefing').addEventListener('click',()=>DeadboltBriefing.reveal());
 function toggleSound(){
-  DeadboltAudio.toggle(state.battle?.status==='active');
+  if(DeadboltAudio.toggle(state.battle?.status==='active'))DeadboltBriefing.reveal();
   renderSoundButton();
 }
 $('soundToggle').addEventListener('click',toggleSound);

@@ -153,3 +153,16 @@
 
 .command-message{margin:0;padding:0 0 0 15px;border-left:2px solid #688c98}
 .briefing-copy .briefing-postscript{padding:9px 10px;background:#102b3a;border-left:2px solid #c7a762;color:#c4dbe2;font-size:13px}
+
+/* Live transmission. The unseen transcript reserves the same layout as the typed copy. */
+.message-surface{position:relative}
+.command-message{font-family:Consolas,'Courier New',monospace;background:#061724bd;border:1px solid #436474;border-left:3px solid #6eb6a6;padding:10px 15px}
+.briefing-copy .command-message p{font-family:inherit;color:#c1e7dc;font-size:14px;line-height:1.7;margin:6px 0 13px}
+.briefing-copy .command-message p:last-child{margin-bottom:6px}
+.briefing-copy .command-message strong{color:#ffc77b}
+.typing-source{opacity:0}
+.typing-copy{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.typing-copy p:empty{display:none}
+.terminal-caret{color:#8bf1bf;font-weight:900}
+.briefing-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:13px}
+.briefing-copy .briefing-postscript[hidden],.briefing-actions [hidden]{display:none}

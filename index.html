@@ -8,11 +8,11 @@
   <title>Operation Deadbolt — Browser Escape Room</title>
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="rooms.css">
-  <link rel="stylesheet" href="battle.css?v=audio-2">
-  <link rel="stylesheet" href="terminal.css?v=audio-2">
+  <link rel="stylesheet" href="battle.css?v=terminal-1">
+  <link rel="stylesheet" href="terminal.css?v=terminal-1">
   <link rel="stylesheet" href="puzzles.css">
-  <link rel="stylesheet" href="items.css?v=audio-2">
-  <link rel="stylesheet" href="operations.css?v=audio-2">
+  <link rel="stylesheet" href="items.css?v=terminal-1">
+  <link rel="stylesheet" href="operations.css?v=terminal-1">
 </head>
 <body>
   <div class="noise" aria-hidden="true"></div>
@@ -35,19 +35,19 @@
 
     <section id="briefing" class="terminal-intro screen hidden" aria-labelledby="briefingTitle">
       <div class="terminal-frame">
-        <div class="terminal-top"><span>RECEIVING // UFN CENTRAL COMMAND</span><span>SECURE CHANNEL // N-7</span><span class="terminal-led">TRANSMISSION RECEIVED</span></div>
+        <div class="terminal-top"><span>RECEIVING // UFN CENTRAL COMMAND</span><span>SECURE CHANNEL // N-7</span><span class="terminal-led" id="briefingStatus">TRANSMISSION RECEIVED</span></div>
         <div class="briefing-grid">
           <div class="briefing-copy">
             <p class="terminal-prompt">FROM UFN CENTRAL COMMAND / TO SHUTTLE N-7</p>
             <h2 id="briefingTitle" tabindex="-1">Central Command</h2>
-            <blockquote class="command-message">
+            <div class="message-surface"><blockquote class="command-message" id="briefingMessage">
               <p>Deadbolt shuttle, Central Command. You were due to leave in the shuttle once your team was back aboard. That’s still your only way out. <strong>Teleport is jammed</strong>, and the nearest UFN ship is more than an hour away.</p>
               <p>We’re reading a <strong>sixty-minute self-destruct warning</strong> from Deadbolt. We know you made it back aboard. We can see the shuttle is still in the bay.</p>
               <p>There’s one other signal coming through. Maintenance drone <strong>R-7</strong>. The dock crew called it <strong>“Bucket”</strong>. It’s the only thing on the station we can still reach.</p>
               <p>Get clear of Deadbolt. We’ll be listening. Central Command out.</p>
-            </blockquote>
-            <p class="briefing-postscript"><strong>Terminal notice</strong> · The countdown is held while this briefing is open. Closing it starts the clock.</p>
-            <button type="button" id="replayBriefing" class="secondary">Replay transmission</button>
+            </blockquote></div>
+            <p class="briefing-postscript" id="briefingPostscript"><strong>Terminal notice</strong> · The countdown is held while this briefing is open. Closing it starts the clock.</p>
+            <div class="briefing-actions"><button type="button" id="replayBriefing" class="secondary">Replay transmission</button><button type="button" id="revealBriefing" class="secondary" hidden>Show full message</button></div>
           </div>
           <aside class="briefing-console">
             <div class="terminal-log"><span>&gt; STATION SYSTEMS: OFFLINE</span><span>&gt; SHUTTLE DOORS: LOCKED</span><span>&gt; R-7 “BUCKET”: STANDBY</span><span>&gt; SELF-DESTRUCT: 60:00</span></div>
@@ -142,8 +142,10 @@
       <div id="panelBody" class="panel-body"></div>
     </div>
   </dialog>
-  <script src="deadbolt-audio.js?v=audio-2" defer></script>
-  <script src="attack-drone.js?v=audio-2" defer></script>
-  <script src="game-v2.js?v=audio-2" defer></script>
+  <script src="briefing-cues.js?v=terminal-1" defer></script>
+  <script src="deadbolt-briefing.js?v=terminal-1" defer></script>
+  <script src="deadbolt-audio.js?v=terminal-1" defer></script>
+  <script src="attack-drone.js?v=terminal-1" defer></script>
+  <script src="game-v2.js?v=terminal-1" defer></script>
 </body>
 </html>

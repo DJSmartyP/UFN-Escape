@@ -79,9 +79,10 @@ const DeadboltAudio=(()=>{
   function briefing(){
     unlock();
     if(muted)return;
-    radio??=track('central-command.wav?v=audio-2',.85);
+    radio??=track('central-command.wav?v=terminal-1',.85);
     radio.currentTime=0;
-    radio.play().catch(()=>{});
+    radio.play().catch(()=>{radio.dispatchEvent(new Event('error'));});
+    return radio;
   }
   function prepareBattle(){if(!muted)music??=track('attack-score.wav',.37,true);}
   function battlefield(){
