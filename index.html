@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="puzzles.css">
   <link rel="stylesheet" href="items.css?v=receiver-1">
   <link rel="stylesheet" href="operations.css?v=exits-1">
-  <link rel="stylesheet" href="terminal-shell.css?v=static-1">
+  <link rel="stylesheet" href="terminal-shell.css?v=launch-1">
 </head>
 <body class="crt-terminal">
   <div class="noise" aria-hidden="true"></div>
@@ -135,12 +135,15 @@
             <canvas id="attackCanvas" width="960" height="480" tabindex="0" aria-label="Attack Drone flight area. Steer with arrows or WASD, hold F to fire, and use Shift to dodge."></canvas>
             <div id="attackReady" class="attack-ready">
               <div><h3>UFN Attack Drone</h3><p>Steer with WASD, arrow keys, or by dragging in the flight area. Hold Fire or use Auto-fire. Dodge incoming bolts and collect charge and shield cells.</p>
-              <button id="deployAttack" type="button" class="primary">Deploy Attack Drone</button></div>
+              <label class="aim-assist"><input id="aimAssist" type="checkbox"> Aim assist</label>
+              <div class="practice-actions"><button id="practiceAttack" type="button" class="secondary">Practice flight (12s)</button>
+              <button id="deployAttack" type="button" class="primary">Deploy Attack Drone</button></div></div>
             </div>
           </div>
         </div>
         <aside class="battle-controls"><span class="eyebrow gold">REMOTE FLIGHT CONTROLS</span>
           <p id="battleLog" role="status"></p>
+          <button id="endPractice" type="button" class="secondary hidden">End practice</button>
           <div class="combat-dock">
             <div class="flight-actions"><button id="fireBtn" class="primary battle-fire" type="button">Fire</button><button id="dashBtn" type="button">Dodge</button><button id="autoFire" type="button" aria-pressed="false">Auto-fire</button></div>
             <fieldset class="power-routing"><legend>Route reactor power</legend><div class="power-options">
@@ -193,7 +196,19 @@
       </div>
     </section>
 
-    <section id="ending" class="ending screen hidden" aria-live="polite"><div class="ending-card"><img src="ufn-logo.webp" alt=""><p id="endingKicker" class="eyebrow gold"></p><h1 id="endingTitle"></h1><p id="endingBody"></p><div class="ending-stats"><span id="endingTime"></span><span id="endingHints"></span></div><button id="endingRestart" class="primary" type="button">Play again</button></div></section>
+    <section id="ending" class="ending screen hidden" aria-live="polite">
+      <div class="ending-card">
+        <figure class="departure-shot" id="departureShot" hidden>
+          <img id="departureImage" alt="The UFN shuttle clears Deadbolt’s open hangar under its own power">
+          <figcaption>EXTERIOR CAMERA · SHUTTLE AWAY</figcaption>
+        </figure>
+        <p id="endingKicker" class="eyebrow gold"></p><h1 id="endingTitle"></h1><p id="endingBody"></p>
+        <p id="commandReceipt" class="command-receipt" hidden><strong>CENTRAL COMMAND</strong> Deadbolt shuttle, we have your beacon. You’re clear of the station.</p>
+        <div class="ending-stats"><span id="endingTime"></span><span id="endingHints"></span></div>
+        <details class="mission-timing" id="missionTiming" hidden><summary>Mission checkpoint times</summary><dl id="missionSplits"></dl></details>
+        <button id="endingRestart" class="primary" type="button">Play again</button>
+      </div>
+    </section>
     <footer class="footer"><span>UFN // DEADBOLT SECURITY STATION · N-7</span><span>A standalone browser escape room</span></footer>
   </main>
 
@@ -221,7 +236,7 @@
   <script src="briefing-cues.js?v=crew-take-1" defer></script>
   <script src="deadbolt-briefing.js?v=room-feed-1" defer></script>
   <script src="deadbolt-audio.js?v=station-ambience-1" defer></script>
-  <script src="attack-drone.js?v=receiver-1" defer></script>
-  <script src="game-v2.js?v=static-1" defer></script>
+  <script src="attack-drone.js?v=launch-1" defer></script>
+  <script src="game-v2.js?v=launch-1" defer></script>
 </body>
 </html>

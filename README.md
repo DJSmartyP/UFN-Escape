@@ -10,6 +10,8 @@ Use the on-screen arrows (or left/right arrow keys) to move between rooms. Open 
 
 Close the Central Command briefing to begin the 60-minute countdown. Use the Evidence Log inside puzzle panels to consult an active clue alongside the controls. During the Ghost attack, pilot a separate UFN Attack Drone with the arrow keys, WASD, or touch steering. Hold Fire or enable Auto-fire, dodge enemy bolts, and route power between shield repair and battery recharge.
 
+Choose practice or aim assist before deploying the Attack Drone. After the mission, expand Mission checkpoint times to see your progress. The checkpoint log stays on your device.
+
 Open the Command transmission to hear the briefing. The Sound button mutes the radio, station ambience, game effects, and combat score. This setting is saved in the browser.
 
 Station ambience: [Lost in a bad place](https://opengameart.org/content/lost-in-a-bad-place-horror-ambience-loop) by congusbongus, [CC0](https://creativecommons.org/publicdomain/zero/1.0/).

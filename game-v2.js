@@ -27,13 +27,15 @@ const enemyWaves = [
   [{at:0,lane:0,type:'decoy'},{at:1.8,lane:3,type:'scout'},{at:4,lane:1,type:'raider'},{at:6.5,lane:4,type:'scout'},{at:9,lane:2,type:'bomber'},{at:12,lane:0,type:'raider'}],
   [{at:0,lane:2,type:'raider'},{at:2,lane:4,type:'scout'},{at:4,lane:0,type:'decoy'},{at:6,lane:1,type:'bomber'},{at:8,lane:3,type:'raider'},{at:10,lane:4,type:'scout'},{at:12,lane:2,type:'bomber'}]
 ];
+const practiceWave=[{at:0,lane:2,type:'scout'},{at:2.5,lane:1,type:'raider'},{at:4.8,lane:3,type:'scout'}];
 
 
 function blankState(){return {
-  started:false,ended:null,operator:'UFN-OPERATOR',deadline:0,room:'bay',
+  started:false,ended:null,operator:'UFN-OPERATOR',deadline:0,room:'bay',startedAt:0,checkpoints:{},
   badge:false,engineeringOpen:false,operationsOpen:false,defenseOpen:false,lockerUnlocked:false,cell:false,cellInstalled:false,tag:false,strip:false,lens:false,chartRevealed:false,cartridge:false,relayKey:false,overrideKey:false,overrideApplied:false,heldItem:null,
   power:false,coolant:false,life:false,sensors:false,comms:false,relay:false,decoded:false,iff:false,armed:false,defense:false,
   pipes:[...initialPipes],sequence:[],selectedHostiles:[],shuttleCode:false,shuttleStep:0,
+  sensorDial:0,sensorRoute:[],launchDials:[0,0,0,0],aimAssist:false,
   found:[],relayPatch:[],relayLead:'',wheelShift:0,
   hintsUsed:0,hintStage:'',hintLevel:0,battle:null,retries:0,message:'R-7 “Bucket” uplink established. Station systems offline.'
 };}
@@ -50,6 +52,9 @@ if(!Array.isArray(state.relayPatch))state.relayPatch=[];
 if(!Array.isArray(state.pipes)||state.pipes.length!==9)state.pipes=[...initialPipes];
 if(!Array.isArray(state.sequence))state.sequence=[];
 if(!Array.isArray(state.selectedHostiles))state.selectedHostiles=[];
+if(!Array.isArray(state.sensorRoute))state.sensorRoute=[];
+if(!Array.isArray(state.launchDials)||state.launchDials.length!==4)state.launchDials=[0,0,0,0];
+if(state.battle?.practice)state.battle=DeadboltAttack.create();
 // Older saves may already be beyond the new badge reader.
 if(state.cellInstalled||state.power||state.room!=='bay')state.engineeringOpen=true;
 const roomGates={
@@ -61,7 +66,15 @@ const roomGates={
 };
 const exitGates=Object.fromEntries(Object.values(roomGates).map(gate=>[gate.object,gate]));
 const roomAvailable=room=>!roomGates[room.id]||state[roomGates[room.id].flag];
-const save = () => localStorage.setItem(SAVE_KEY,JSON.stringify(state));
+const timingStages=[['engineeringOpen','Engineering opened'],['power','Main power'],['operationsOpen','Operations opened'],['sensors','Sensors aligned'],['defenseOpen','Defense opened'],['defense','Perimeter clear']];
+const save = () => {
+  if(state.startedAt){
+    for(const [flag] of timingStages){
+      if(state[flag]&&state.checkpoints[flag]===undefined)state.checkpoints[flag]=Date.now()-state.startedAt;
+    }
+  }
+  localStorage.setItem(SAVE_KEY,JSON.stringify(state));
+};
 const restored = () => checklist.every(([key])=>state[key]);
 function show(screen){
   if(screen!=='game')resetCameraTransfer();
@@ -118,9 +131,37 @@ function openInventory(kind='all'){
   setPanel('R-7 “BUCKET” / CARGO & EVIDENCE',kind==='clue'?'Evidence Log':'Inventory','','inventory');
   $('panelTitle').focus?.();
 }
-function start(){const name=$('callsign').value.trim().slice(0,18)||'UFN-OPERATOR';state=blankState();latestRecovery='';state.operator=name;state.started=true;state.deadline=Date.now()+LIMIT_MS;save();show('game');DeadboltAudio.cue('connect');render();}
+function start(){const name=$('callsign').value.trim().slice(0,18)||'UFN-OPERATOR';state=blankState();latestRecovery='';state.operator=name;state.started=true;state.startedAt=Date.now();state.deadline=state.startedAt+LIMIT_MS;save();show('game');DeadboltAudio.cue('connect');render();}
 function restart(){if(state.started&&!state.ended&&!confirm('Restart the mission and clear all drone progress?'))return;state=blankState();latestRecovery='';save();if(panel.open)panel.close();show('intro');}
-function finish(win){if(!state.ended){state.ended=win?'won':'lost';save();}if(panel.open)panel.close();show('ending');$('endingKicker').textContent=win?'MISSION COMPLETE // SHUTTLE AWAY':'MISSION FAILED // SCUTTLE COMPLETE';$('endingTitle').textContent=win?'YOU ESCAPED DEADBOLT.':'DEADBOLT SELF-DESTRUCTED.';$('endingBody').textContent=win?'R-7 “Bucket” fired the manual launch relay. Your shuttle cleared the bay before Deadbolt self-destructed.':'The scuttle timer expired while your shuttle was still at the station.';const left=Math.max(0,state.deadline-Date.now());$('endingTime').textContent=win?`${Math.ceil(left/60000)} MIN REMAINING`:'60 MIN ELAPSED';$('endingHints').textContent=`${state.hintsUsed} HINT${state.hintsUsed===1?'':'S'} USED`;}
+function elapsedLabel(ms){
+  const seconds=Math.max(0,Math.floor(ms/1000));
+  return `${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}`;
+}
+function finish(win){
+  if(!state.ended){
+    state.ended=win?'won':'lost';
+    state.finishedAt=Date.now();
+    save();
+    if(win)DeadboltAudio.cue('connect');
+  }
+  if(panel.open)panel.close();
+  $('departureShot').hidden=!win;
+  $('commandReceipt').hidden=!win;
+  if(win)$('departureImage').src='assets/shuttle-away.webp';
+  $('ending').classList.toggle('departure-confirmed',win);
+  $('endingKicker').textContent=win?'MISSION COMPLETE // SHUTTLE AWAY':'MISSION FAILED // SCUTTLE COMPLETE';
+  $('endingTitle').textContent=win?'YOU ESCAPED DEADBOLT.':'DEADBOLT SELF-DESTRUCTED.';
+  $('endingBody').textContent=win?'R-7 “Bucket” fired the manual launch relay.':'The scuttle timer expired while your shuttle was still at the station.';
+  const finishedAt=state.finishedAt||Date.now();
+  $('endingTime').textContent=win?`${elapsedLabel(state.deadline-finishedAt)} REMAINING`:'SCUTTLE COMPLETE';
+  $('endingHints').textContent=`${state.hintsUsed} HINT${state.hintsUsed===1?'':'S'} USED`;
+  $('missionTiming').hidden=!state.startedAt;
+  $('missionSplits').innerHTML=timingStages
+    .filter(([flag])=>state.checkpoints[flag]!==undefined)
+    .map(([flag,label])=>`<dt>${label}</dt><dd>${elapsedLabel(state.checkpoints[flag])}</dd>`).join('')+
+    (state.startedAt?`<dt>Total elapsed</dt><dd>${elapsedLabel(finishedAt-state.startedAt)}</dd>`:'');
+  show('ending');
+}
 function tick(){if(!state.started||state.ended)return;const left=Math.max(0,state.deadline-Date.now());const time=`${String(Math.floor(Math.ceil(left/1000)/60)).padStart(2,'0')}:${String(Math.ceil(left/1000)%60).padStart(2,'0')}`;$('timer').textContent=time;$('battleTimer').textContent=time;if(left===0)finish(false);}
 
 const itemInfo = {
@@ -267,10 +308,18 @@ function renderHotspot(key){
   if(open||state[key])classNames.push('complete');
   if(ready)classNames.push('hatch-ready');
   if(key==='defense'&&state.armed&&!state.defense)classNames.push('alert');
-  return '<button class="'+classNames.join(' ')+'" data-object="'+key+'" type="button"><span class="hotspot-icon" aria-hidden="true">'+(icons[key]||'▣')+'</span><span>'+label+doorStatus+'</span></button>';
+  const acceptsBadge=state.heldItem==='badge'&&(
+    key==='engineeringReader'&&!state.engineeringOpen||key==='locker'&&!state.lockerUnlocked
+  );
+  if(acceptsBadge)classNames.push('gripper-match');
+  const stateLabel=acceptsBadge?'Badge reader ready':doorStatus.replace(' · ','');
+  return `<button class="${classNames.join(' ')}" data-object="${key}" type="button" aria-label="${label}"${stateLabel?` aria-description="${stateLabel}"`:''}>
+    <span class="hotspot-icon" aria-hidden="true">${icons[key]||'▣'}</span>
+    <span class="hotspot-label" aria-hidden="true">${label}${stateLabel?`<small>${stateLabel}</small>`:''}</span>
+  </button>`;
 }
 
-function render(){if(!state.started||state.ended)return;tick();const index=Math.max(0,rooms.findIndex(room=>room.id===state.room&&roomAvailable(room)));const current=rooms[index];state.room=current.id;$('roomDeck').textContent=current.deck;$('roomName').textContent=current.name;$('roomDescription').textContent=current.description;$('roomIndex').textContent=`${String(index+1).padStart(2,'0')} / ${String(rooms.length).padStart(2,'0')}`;$('room').className=`room room-${current.id}`;$('room').setAttribute('aria-label',current.name);renderCamera(current);$('prevRoom').disabled=index===0;$('prevRoom').setAttribute('aria-label',index===0?'No previous room':`Go to ${rooms[index-1].name}`);renderRoute(index);$('hotspots').innerHTML=current.objects.map(renderHotspot).join('');$('stationStatus').textContent=restored()?'RESTORED':state.power?'PARTIAL POWER':'OFFLINE';$('threatStatus').textContent=state.defense?'REPELLED':state.battle?.status==='active'?'ENGAGED':state.sensors?'GHOST CONTACTS':'UNKNOWN';$('operatorName').textContent=state.operator;$('eventLine').textContent=state.message;$('objectiveText').textContent=restored()?state.overrideApplied?'Assemble the release code from the four system seals and launch manually.':'Return to the shuttle bay and fit the mechanical override key to the shuttle cradle.':state.armed?'Run the defense encounter to protect the shuttle corridor.':state.sensors?'Ghost contacts inbound. Verify their identities and arm the defense grid.':'Search station records and restore the drone-accessible systems.';$('checklist').innerHTML=checklist.map(([key,label])=>`<li class="${state[key]?'done':''}">${label}</li>`).join('');renderInventory();}
+function render(){if(!state.started||state.ended)return;tick();const index=Math.max(0,rooms.findIndex(room=>room.id===state.room&&roomAvailable(room)));const current=rooms[index];state.room=current.id;$('roomDeck').textContent=current.deck;$('roomName').textContent=current.name;$('roomDescription').textContent=current.description;$('roomIndex').textContent=`${String(index+1).padStart(2,'0')} / ${String(rooms.length).padStart(2,'0')}`;$('room').className=`room room-${current.id}`;$('room').setAttribute('aria-label',current.name);renderCamera(current);$('prevRoom').disabled=index===0;$('prevRoom').setAttribute('aria-label',index===0?'No previous room':`Go to ${rooms[index-1].name}`);renderRoute(index);$('hotspots').innerHTML=current.objects.map(renderHotspot).join('');$('stationStatus').textContent=restored()?'RESTORED':state.power?'PARTIAL POWER':'OFFLINE';$('threatStatus').textContent=state.defense?'REPELLED':state.battle?.status==='active'?'ENGAGED':state.sensors?'GHOST CONTACTS':'UNKNOWN';$('operatorName').textContent=state.operator;$('eventLine').textContent=state.message;$('objectiveText').textContent=restored()?state.overrideApplied?'Set the four launch ports and use the manual launch relay.':'Return to the shuttle bay and fit the mechanical override key to the shuttle cradle.':state.armed?'Run the defense encounter to protect the shuttle corridor.':state.sensors?'Ghost contacts inbound. Verify their identities and arm the defense grid.':!state.badge?'Select a marker in the camera feed to inspect it with Bucket.':'Search station records and restore the drone-accessible systems.';$('checklist').innerHTML=checklist.map(([key,label])=>`<li class="${state[key]?'done':''}">${label}</li>`).join('');renderInventory();}
 function renderRoute(index){
   const next=rooms[index+1];
   const locked=next&&!roomAvailable(next);
@@ -439,10 +488,94 @@ function openObject(key){
   DeadboltAudio.cue(applied?'grab':'inspect');
   if(key==='engineeringReader'&&applied){$('nextRoom').focus?.();return;}
   setPanel(room.deck,names[key],views[key]()+ (key==='shuttle'?artifact('cradlePlate'):''));
+  if(key==='sensors')updateSensorInstrument();
   if(applied)feedback(applied,'success');
   else if(state.heldItem)feedback(itemMismatch(key),'error');
 }
 const done='<span class="status-chip">SYSTEM ONLINE</span>';
+const sectorSignal=[48,56,76,59,65,42,71,68,51,62];
+function sensorInstrument(){
+  const reading=state.sensorDial;
+  return `<p>Turn the dish to a sector and capture its echo. Record the three sectors in the order of the last clean sweep.</p>
+  <div class="instrument-plate sensor-instrument">
+    <div id="sensorRadar" class="sensor-radar" style="--bearing:${reading*36}deg" aria-hidden="true"><i></i></div>
+    <div class="instrument-actions"><button data-act="turn-sensor" data-value="-1" aria-label="Turn dish left">◀</button>
+    <output id="sensorReading" aria-label="Current sector" aria-live="polite">${reading}</output>
+    <button data-act="turn-sensor" data-value="1" aria-label="Turn dish right">▶</button></div>
+    <div class="signal-meter"><span>Echo strength</span><meter id="sensorStrength" min="0" max="100" aria-label="Echo strength" value="${sectorSignal[reading]}"></meter></div>
+    <p id="sensorTrace" aria-live="polite"></p>
+    <div class="instrument-actions"><button data-act="capture-sector">Capture echo</button>
+    <button data-act="clear-sector">Clear trace</button><button data-act="commit-sector">Lock sweep</button></div>
+  </div>`;
+}
+function updateSensorInstrument(){
+  const reading=$('sensorReading');
+  if(!reading)return;
+  reading.textContent=state.sensorDial;
+  $('sensorStrength').value=sectorSignal[state.sensorDial];
+  $('sensorRadar').style.setProperty?.('--bearing',state.sensorDial*36+'deg');
+  $('sensorTrace').textContent='Sweep trace '+Array.from({length:3},(_,i)=>state.sensorRoute[i]??'·').join(' / ');
+  panel.querySelector('[data-act=capture-sector]')?.toggleAttribute('disabled',state.sensorRoute.length===3);
+  panel.querySelector('[data-act=commit-sector]')?.toggleAttribute('disabled',state.sensorRoute.length!==3);
+  panel.querySelector('[data-act=clear-sector]')?.toggleAttribute('disabled',state.sensorRoute.length===0);
+}
+function launchInstrument(){
+  const wheels=state.launchDials.map((digit,index)=>{
+    const port=index+1;
+    return `<div class="launch-wheel"><span>PORT ${port}</span>
+      <button data-act="turn-launch" data-index="${index}" data-value="1" aria-label="Increase port ${port}">▲</button>
+      <output id="launchPort${index}" aria-label="Port ${port} setting" aria-live="polite">${digit}</output>
+      <button data-act="turn-launch" data-index="${index}" data-value="-1" aria-label="Decrease port ${port}">▼</button></div>`;
+  }).join('');
+  return `<p>Match the cradle plate to the launch protocol. Turn each port’s wheel to the stamp on the corresponding acceptance receipt.</p>
+    <div class="instrument-plate launch-instrument"><div class="launch-wheels">${wheels}</div>
+    <button type="button" data-act="test-launch">Test interlocks</button></div>`;
+}
+function shuttleView(){
+  if(!restored())return `${mechanismFigure('shuttle','locked','Shuttle held in the cradle with the launch doors closed')}
+    <p>Bucket needs all seven systems online before the shuttle can launch.</p>
+    <div class="readout">SHUTTLE INTERLOCK\n${checklist.map(([key,label])=>`${state[key]?'✓':'×'} ${label}`).join('\n')}</div>`;
+  if(!state.overrideApplied)return `${mechanismFigure('shuttle','key-waiting','Restored cradle awaiting its mechanical override key')}
+    <p>Apply the mechanical override key recovered in Defense with Bucket’s gripper.</p>`;
+  if(!state.shuttleCode)return launchInstrument();
+  const phases=[
+    ['authorized','Clamps engaged','Release clamps','release-clamps'],
+    ['clamps-free','Outer doors sealed','Open launch doors','open-tunnel'],
+    ['tunnel-open','Launch path clear','Launch shuttle manually','depart']
+  ];
+  const [art,condition,label,action]=phases[state.shuttleStep];
+  return `<div class="instrument-plate launch-interlocks">
+    <ol aria-label="Shuttle interlocks">
+      <li>Seal circuit <strong>Authorized</strong></li><li>Docking clamps <strong>${state.shuttleStep>=1?'Released':'Engaged'}</strong></li>
+      <li>Outer doors <strong>${state.shuttleStep>=2?'Open':'Sealed'}</strong></li>
+    </ol><button class="launch-lever" type="button" data-act="${action}">${label}</button></div>
+    ${mechanismFigure('shuttle',art,condition)}`;
+}
+function operateInstrument(name,value,index){
+  if(['turn-sensor','capture-sector','clear-sector','commit-sector'].includes(name)){
+    if(state.room!=='operations'||!state.power||!state.chartRevealed||state.sensors)return true;
+    if(name==='turn-sensor'&&(value==='1'||value==='-1'))state.sensorDial=(state.sensorDial+Number(value)+10)%10;
+    if(name==='capture-sector'&&state.sensorRoute.length<3)state.sensorRoute.push(state.sensorDial);
+    if(name==='clear-sector')state.sensorRoute=[];
+    if(name==='commit-sector'){solve('sensors',state.sensorRoute.join(''));return true;}
+    DeadboltAudio.cue('wheel');
+    feedback('');
+    updateSensorInstrument();
+    save();
+    return true;
+  }
+  if(name!=='turn-launch'&&name!=='test-launch')return false;
+  if(state.room!=='bay'||!restored()||!state.overrideApplied||state.shuttleCode)return true;
+  if(name==='test-launch'){solve('shuttle',state.launchDials.join(''));return true;}
+  const port=Number(index);
+  if(!Number.isInteger(port)||port<0||port>=4||!['1','-1'].includes(value))return true;
+  state.launchDials[port]=(state.launchDials[port]+Number(value)+10)%10;
+  $('launchPort'+port).textContent=state.launchDials[port];
+  DeadboltAudio.cue('wheel');
+  feedback('');
+  save();
+  return true;
+}
 const relayLeads=['amber','blue','white','red'];
 const relayJacks=['A','B','C','D','E'];
 const relayAnswer=['E','C','A','D'];
@@ -575,13 +708,13 @@ const views={
   locker:()=>!state.lockerUnlocked?`${mechanismFigure('locker','locked','Closed supply locker with amber badge reader')}<p>The locker reader requires a physical UFN badge. Examine the badge in drone cargo, select Use item, then return to this reader.</p>`:!state.cell?`${mechanismFigure('locker','open','Open supply locker containing three recoverable objects')}<p>The badge releases the latch. Inside are a spare power cell, a sealed service tag, and a polarising lens.</p><button data-act="take-locker">Recover locker contents</button>`:`${mechanismFigure('locker','empty','Open and empty supply locker')}<p>The locker is empty. Its recovered contents are in the drone cargo log.</p>`,
   engineeringReader:()=>state.engineeringOpen?'<p>The reader is green and the Engineering hatch is open. Use the right arrow to enter.</p>':'<p>The Engineering hatch is sealed. A small keycard reader beside the door still has power.</p>',
   habLog:()=>artifact('habLog'),
-  shuttle:()=>!restored()?`${mechanismFigure('shuttle','locked','Shuttle held in the cradle with the launch doors closed')}<p>You are locked inside the shuttle. The bay doors and docking clamps are under station lockdown. R-7 needs all seven systems online to request manual release.</p><div class="readout">SHUTTLE INTERLOCK\n${checklist.map(([key,label])=>`${state[key]?'✓':'×'} ${label}`).join('\n')}</div>`:!state.overrideApplied?`${mechanismFigure('shuttle','key-waiting','Restored shuttle cradle awaiting its mechanical override key')}<p>All systems are green, but the physical cradle override is still locked. The defense grid ejected a mechanical key after the attack. Apply it here using the drone gripper.</p>`:!state.shuttleCode?`${mechanismFigure('shuttle','key-inserted','Mechanical key inserted in shuttle cradle')}<p>The override key is inserted. Assemble the four-digit release code from the system seals.</p><form data-form="shuttle"><label for="shuttleCode">Shuttle release code</label><input id="shuttleCode" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required><button type="submit">Verify code</button></form><p class="dim">Match the cradle plate to the Defense Gallery protocol, then examine the acceptance receipts.</p>`:state.shuttleStep===0?`${mechanismFigure('shuttle','authorized','Shuttle authorized with clamps still engaged')}<p>The code is accepted. The drone can now release the docking clamps.</p><button data-act="release-clamps">Release clamps</button>`:state.shuttleStep===1?`${mechanismFigure('shuttle','clamps-free','Shuttle docking clamps released')}<p>The clamps are free. Open the outer launch doors to clear the shuttle’s path.</p><button data-act="open-tunnel">Open launch doors</button>`:`${mechanismFigure('shuttle','tunnel-open','Outer launch doors open and the shuttle flight path clear')}<p>The flight path is clear. Use R-7 to fire the shuttle’s manual launch relay.</p><button data-act="depart">Launch shuttle manually</button>`,
+  shuttle:shuttleView,
   schematic:()=>artifact('schematic'),
   reactor:()=>state.power?`${mechanismFigure('reactor','online','Power junction with installed cell and active green indicator')}${done}<p>The bus holds steady. A narrow printer slip has been saved in the evidence log.</p>${artifact('powerSeal')}`:!state.cellInstalled?`${mechanismFigure('reactor','empty','Power junction with empty cell socket')}<p>The junction has an empty cell socket. Recover the spare power cell, select Use item in drone cargo, then open this junction.</p>`:!state.strip?`${mechanismFigure('reactor','installed','Power junction with replacement cell installed')}<p>The cell has warmed the bus, but the four breakers still wait for the cold-start order. A service tag and the wall drawing survived nearby.</p>`:`${mechanismFigure('reactor','installed','Power junction with replacement cell installed')}<p>The breaker labels are intact. The last crew left its colour order in one place and its cable mapping in another.</p><div class="sequence">${state.sequence.map(x=>`<span>${x}</span>`).join('')||'<span>—</span>'}</div>${['A','B','C','D'].map(x=>`<button class="small-action" data-act="breaker" data-value="${x}">${x}</button>`).join('')}<button class="small-action" data-act="clear-sequence">Clear</button>`,
   coolant:()=>state.coolant?`${done}<p>Coolant is flowing through the filter and back to the reactor jacket.</p>`:!state.power?'<p>The coolant pumps have no power. Restart the main bus first.</p>':renderPipes(),
   life:()=>state.life?`${done}<p>The air plant sounds steady again. Its acceptance receipt has been copied to the evidence log.</p>${artifact('lifeSeal')}`:!state.coolant?'<p>The air plant cannot operate without coolant. Repair the manifold first.</p>':'<p>The three controls share the load. Test their settings against the corrected safe readings in the habitation log.</p><div class="readout">OXYGEN = 16 + 2×INTAKE − SCRUB\nTEMPERATURE = 12 + INTAKE + VENT\nPRESSURE = 93 + 2×SCRUB + VENT</div><form data-form="life" class="triple-form"><label>Intake (0–9)<input name="intake" inputmode="numeric" pattern="[0-9]" maxlength="1" required></label><label>Scrub (0–9)<input name="scrub" inputmode="numeric" pattern="[0-9]" maxlength="1" required></label><label>Vent (0–9)<input name="vent" inputmode="numeric" pattern="[0-9]" maxlength="1" required></label><button type="submit">Test air balance</button></form>',
   chart:()=>state.chartRevealed?`<p>The polarising lens has stripped the glare from the chart.</p>${itemImage('chart')}${artifact('chart')}`:'<p>The sector chart is scorched. Its directional numbers are invisible under the standard drone camera. A polarising lens might recover them.</p><figure class="inspection-art sector-art"><img src="assets/items/chart-obscured.png" alt="Scorched sector chart with unreadable directional markings"><figcaption>DRONE R-7 / STANDARD CAMERA FEED</figcaption></figure>',
-  sensors:()=>state.sensors?`${done}<p>The dish found four approaching transponder headers. Its acceptance receipt is in the evidence log.</p>${artifact('sensorSeal')}<div class="readout">CONTACTS: UFN-12 / UFN-34 / C-20 / UFN-31</div>`:!state.power?'<p>The sensor dish is unpowered.</p>':'<p>The dish waits for three sector digits. The last clear sweep and the damaged chart came from different parts of the station.</p><form data-form="sensors"><label for="sensorCode">Three-digit alignment</label><input id="sensorCode" inputmode="numeric" pattern="[0-9]{3}" maxlength="3" required><button type="submit">Align dish</button></form>',
+  sensors:()=>state.sensors?`${done}<p>Four transponder headers detected. The acceptance receipt is in the evidence log.</p>${artifact('sensorSeal')}<div class="readout">CONTACTS: UFN-12 / UFN-34 / C-20 / UFN-31</div>`:!state.power?'<p>The sensor dish is unpowered.</p>':!state.chartRevealed?'<p>The dish has power. The burned sector chart needs a readable calibration before Bucket can align the sweep.</p>':sensorInstrument(),
   beacon:()=>artifact('beacon'),
   comms:()=>state.comms?`${done}<p>The array is speaking again. It printed a receipt and ejected a cracked signal cartridge.</p>${artifact('commsSeal')}`:!state.power||!state.sensors?'<p>The array needs power and sensor alignment before it can find the old relay channel.</p>':'<p>The tuner is waiting on a three-digit channel. The faceplate remembers yesterday’s setting; Jory’s cold-start note remembers what changed.</p><form data-form="comms"><label for="commsCode">Three-digit channel</label><input id="commsCode" inputmode="numeric" pattern="[0-9]{3}" maxlength="3" required><button type="submit">Retune array</button></form>',
   relay:()=>state.relay?`${done}<p>Continuity verified. The decoder has the intercepted signal.</p>${artifact('packet')}`:!state.comms?'<p>The packet router is inactive until communications are restored.</p>':!state.relayKey?'<p>The router is missing its contact key. Check the cracked cartridge.</p>':`<p>Patch the four leads in cold-start order. Select a lead, then its lettered jack. The contact key records which jack each lead needs.</p><div id="relayControls">${relayConsole()}</div>`,
@@ -598,6 +731,7 @@ const contacts=[{name:'UFN-12',bearing:45,handshake:'4-3-7'},{name:'UFN-34',bear
 function updateAfter(key,message){if(message)status(message);save();render();if(key)openObject(key);}
 function act(name,value,index){
   if(state.ended)return;
+  if(operateInstrument(name,value,index))return;
   if(['rotate-pipe','breaker','toggle-hostile','release-clamps','open-tunnel'].includes(name))DeadboltAudio.cue('click');
   if(['equip-item','take-badge','take-locker','peel-tag','open-cartridge'].includes(name))DeadboltAudio.cue('grab');
   if(name==='power-mode'){setBattlePower(value);return;}
@@ -619,8 +753,19 @@ function act(name,value,index){
   if(name==='toggle-hostile'&&state.sensors&&state.decoded&&!state.iff){const at=state.selectedHostiles.indexOf(value);if(at>=0)state.selectedHostiles.splice(at,1);else state.selectedHostiles.push(value);save();openObject('iff');return;}
   if(name==='verify-iff'&&state.sensors&&state.decoded&&!state.iff){const selected=[...state.selectedHostiles].sort().join(',');if(selected==='UFN-31,UFN-34'){state.iff=true;record('hostileProfiles');updateAfter('iff','Two spoofed Ghost contacts isolated. Friendly tracks protected.');feedback('IFF verification complete.','success');}else feedback('The selected handshakes do not match the spoofed contacts.','error');return;}
   if(name==='start-battle'&&state.armed&&!state.defense){startBattle();return;}
-  if(name==='release-clamps'&&restored()&&state.overrideApplied&&state.shuttleCode&&state.shuttleStep===0){state.shuttleStep=1;updateAfter('shuttle','Drone R-7 released the docking clamps.');return;}
-  if(name==='open-tunnel'&&restored()&&state.overrideApplied&&state.shuttleCode&&state.shuttleStep===1){state.shuttleStep=2;updateAfter('shuttle','Outer launch doors open. Ready for manual launch.');return;}
+  if(name==='release-clamps'&&restored()&&state.overrideApplied&&state.shuttleCode&&state.shuttleStep===0){
+    state.shuttleStep=1;
+    updateAfter('shuttle','Drone R-7 released the docking clamps.');
+    panel.querySelector('.launch-lever')?.focus();
+    return;
+  }
+  if(name==='open-tunnel'&&restored()&&state.overrideApplied&&state.shuttleCode&&state.shuttleStep===1){
+    state.shuttleStep=2;
+    if(panel.open)panel.close();
+    updateAfter(null,'Outer launch doors open. Select the shuttle controls to fire the manual launch relay.');
+    document.querySelector?.('#hotspots [data-object=shuttle]')?.focus();
+    return;
+  }
   if(name==='depart'&&restored()&&state.overrideApplied&&state.shuttleCode&&state.shuttleStep===2){finish(true);return;}
 }
 
@@ -632,7 +777,13 @@ function solve(kind,value){
   if(kind==='comms'&&state.power&&state.sensors&&!state.comms&&entered==='284'){state.comms=true;state.cartridge=true;record('commsSeal','cartridge');updateAfter('comms','Communications restored. Damaged cartridge and signal receipt recovered.');feedback('Relay channel locked.','success');return;}
   if(kind==='decoder'&&state.relay&&!state.decoded&&state.wheelShift===3&&entered===decodedPreview()){state.decoded=true;record('decodedPacket');updateAfter('decoder','Warning decoded. The security bulkhead can now be released.');feedback('Intercept decrypted.','success');return;}
   if(kind==='defense'&&state.iff&&state.life&&!state.armed&&entered==='3431'){state.armed=true;updateAfter('defense','Defense grid armed. Ghost craft entering range.');feedback('Authorization accepted. Prepare to fight.','success');return;}
-  if(kind==='shuttle'&&restored()&&state.overrideApplied&&!state.shuttleCode&&entered==='4297'){state.shuttleCode=true;updateAfter('shuttle','Shuttle release code accepted.');feedback('Release authorized.','success');return;}
+  if(kind==='shuttle'&&restored()&&state.overrideApplied&&!state.shuttleCode&&entered==='4297'){
+    state.shuttleCode=true;
+    updateAfter('shuttle','Seal circuit authorized. Release the docking clamps.');
+    feedback('Interlocks authorized.','success');
+    panel.querySelector('.launch-lever')?.focus();
+    return;
+  }
   const rejection={
     sensors:'The dish could not track those sectors. Match the sweep bearings to the filtered chart.',
     comms:'No relay answered on that channel. Compare the beacon plate with the cold-start note.',
@@ -653,19 +804,32 @@ const hintSteps=[
   ['power',['The breaker order is split between two records.','Maintenance colours are amber, blue, white, red. The schematic maps those to C, A, B, D.']],
   ['coolant',['Rotate the pipes to link IN and OUT through the central filter.','Start at middle-left, route through the top and central filter, then down and back up to middle-right.']],
   ['life',['The habitation log gives the safe output readings. The three controls affect more than one reading.','Target 21 / 18 / 101. Set Intake 4, Scrub 3, Vent 2.']],
+  ['operationsOpen',['The Operations hatch has power.','Select the hatch inside Engineering to release it, then enter.']],
   ['chartRevealed',['The sector chart markings are invisible in the normal drone feed.','Use the polarising lens from drone cargo on the sector chart in operations.']],
   ['sensors',['Combine the sweep record in engineering with the revealed sector chart in operations.','West, North, East converts to 927.']],
   ['comms',['The beacon plate gives the old channel; a cargo clue gives the adjustment.','279 plus 5 is channel 284.']],
   ['relayKey',['The signal cartridge can be taken apart.','Examine the damaged cartridge in drone cargo and disassemble it.']],
   ['relay',['The packet route uses the same four colours as the maintenance strip.','Amber, blue, white, red maps through the relay key to E, C, A, D.']],
   ['decoded',['Examine the intercepted packet and the cipher wheel.','Turn the outer ring until its D is above the inner A, then decode the preview.']],
+  ['defenseOpen',['The decoded warning clears the security bulkhead for release.','Select the security bulkhead in Operations, then enter Defense.']],
   ['iff',['The manual says genuine checksums equal the first two digits added together.','UFN-34 and UFN-31 have invalid handshakes. Mark those two.']],
   ['armed',['The defense code uses hostile suffixes in ascending bearing order.','UFN-34 is at 120°, UFN-31 at 300°. Enter 3431.']],
   ['defense',['The armed grid needs a drone operator at the battery.','Start the attack game. Pilot the UFN Attack Drone. Fire on Ghost craft, dodge their shots, and protect the UFN shuttles.']],
   ['overrideApplied',['The defense grid yielded a physical key for the shuttle cradle.','Examine the shuttle override key, select Use item, then select the shuttle launch controls in the bay.']],
-  ['shuttleCode',['Return to the shuttle bay. Use the local cradle plate and the Defense Gallery protocol to order the four receipts.','Signal 4, Air 2, Scan 9, Grid 7 gives 4297.']]
+  ['shuttleCode',['Use the local cradle plate and the Defense Gallery protocol to order the four receipt stamps.','Set ports 1–4 to Signal 4, Air 2, Scan 9 and Grid 7, then test the interlocks.']],
+  ['shuttleStep',['The interlocks are authorized. Release the docking clamps at the shuttle controls.']],
 ];
-function hint(){const [stage,lines]=hintSteps.find(([key])=>!state[key])||hintSteps.at(-1);if(state.hintStage!==stage){state.hintStage=stage;state.hintLevel=0;}const line=lines[Math.min(state.hintLevel,lines.length-1)];state.hintLevel++;state.hintsUsed++;$('hintText').textContent=line;save();}
+function hint(){
+  const hatch=state.room==='engineering'&&state.power&&!state.operationsOpen?'operationsOpen':
+    state.room==='operations'&&state.decoded&&!state.defenseOpen?'defenseOpen':'';
+  const [stage,lines]=hatch?hintSteps.find(([key])=>key===hatch):hintSteps.find(([key])=>!state[key])||
+    (state.shuttleStep===1?['doors',['Open the outer launch doors at the shuttle controls.']]:['relay',['With the flight path clear, fire the manual launch relay.']]);
+  if(state.hintStage!==stage){state.hintStage=stage;state.hintLevel=0;}
+  $('hintText').textContent=lines[Math.min(state.hintLevel,lines.length-1)];
+  state.hintLevel++;
+  state.hintsUsed++;
+  save();
+}
 
 const battlePower={
   shields:{recharge:.25,repair:.5,help:'Repairs shields after 2 seconds without a hit. Battery charges slowly.'},
@@ -714,6 +878,23 @@ function deployAttackDrone(){
   renderBattle();
   $('attackCanvas').focus?.({preventScroll:true});
 }
+function startPractice(){
+  if(state.battle?.status!=='ready'||state.ended)return;
+  state.battle.practice=true;
+  deployAttackDrone();
+  state.battle.message='Training feed. Practise dodging and try both reactor power settings.';
+  renderBattle();
+}
+function stopPractice(){
+  if(!state.battle?.practice)return;
+  DeadboltAudio.battleEnded();
+  state.battle=DeadboltAttack.create();
+  state.battle.message='Practice complete. Live defense is ready.';
+  resetFlightInput();
+  save();
+  renderBattle();
+  $('deployAttack').focus?.();
+}
 function retryBattle(){
   if(state.battle?.status!=='failed'||state.ended)return;
   state.retries++;
@@ -732,9 +913,14 @@ function returnFromBattle(){
 function advanceBattle(seconds,input={}){
   const battle=state.battle;
   if(!battle||battle.status!=='active')return;
-  const plan=enemyWaves[battle.wave];
+  const plan=battle.practice?practiceWave:enemyWaves[battle.wave];
   const mode=battlePower[battle.powerMode]||battlePower.balanced;
+  input.aimAssist=state.aimAssist;
   DeadboltAttack.step(battle,seconds,input,plan,mode,DeadboltAudio.cue);
+  if(battle.practice){
+    if(battle.time>=12||battle.shields<=0)stopPractice();
+    return;
+  }
   if(battle.shields<=0){
     battle.status='failed';
     DeadboltAudio.battleEnded();
@@ -793,7 +979,9 @@ function renderBattle(paint=true){
   const ready=b.status==='ready';
   $('battle').classList.toggle('battle-live',active);
   $('attackReady').classList.toggle('hidden',!ready);
-  $('battleWave').textContent=`${Math.min(b.wave+1,enemyWaves.length)} / ${enemyWaves.length}`;
+  $('battleWave').textContent=b.practice?`DRILL ${Math.max(0,Math.ceil(12-b.time))}s`:`${Math.min(b.wave+1,enemyWaves.length)} / ${enemyWaves.length}`;
+  $('endPractice').classList.toggle('hidden',!b.practice);
+  $('aimAssist').checked=state.aimAssist;
   $('battleShields').textContent=`${b.shields.toFixed(1)} / 6`;
   $('battleEnergy').textContent=`${Math.floor(b.energy)} / 6`;
   $('battleKills').textContent=b.chain>1?`${b.score} · ×${b.chain}`:String(b.score);
@@ -853,6 +1041,12 @@ $('autoFire').addEventListener('click',()=>{
   $('autoFire').setAttribute('aria-pressed',String(flightInput.autoFire));
 });
 $('deployAttack').addEventListener('click',deployAttackDrone);
+$('practiceAttack').addEventListener('click',startPractice);
+$('endPractice').addEventListener('click',stopPractice);
+$('aimAssist').addEventListener('change',event=>{
+  state.aimAssist=event.target.checked;
+  save();
+});
 document.addEventListener('click',event=>{const item=event.target.closest('[data-item]');if(item){examineItem(item.dataset.item);return;}const object=event.target.closest('[data-object]');if(object){openObject(object.dataset.object);return;}const action=event.target.closest('[data-act]');if(action){act(action.dataset.act,action.dataset.value,action.dataset.index);return;}});
 panel.addEventListener('close',()=>{
   if(state.started&&!state.ended&&state.battle?.status!=='active'&&!panel.open&&!$('game').classList.contains('hidden')){

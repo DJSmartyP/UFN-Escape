@@ -26,16 +26,21 @@ const DeadboltAttack=(()=>{
     b.invulnerable=.7;
     b.message=message;
   }
-  function fire(b,cue){
+  function fire(b,cue,assisted){
     if(b.energy<.55||b.cooldown>0)return;
     cue('fire');
     b.energy-=.55;
     b.cooldown=.18;
     const drone=b.drone;
     const closest=b.enemies
-      .filter(enemy=>enemy.type!=='decoy'&&enemy.x>drone.x&&Math.abs(enemy.y-drone.y)<44)
+      .filter(enemy=>enemy.type!=='decoy'&&enemy.x>drone.x&&Math.abs(enemy.y-drone.y)<(assisted?116:44))
       .sort((a,c)=>distance(drone,a)-distance(drone,c))[0];
-    const vy=closest?bounds((closest.y-drone.y)*3,-105,105):0;
+    let vy=0;
+    if(closest){
+      const offset=closest.y-drone.y;
+      vy=assisted?bounds(offset*640/Math.max(95,closest.x-drone.x-33),-250,250):bounds(offset*3,-105,105);
+      if(assisted&&b.enemies.some(enemy=>enemy.type==='decoy'&&enemy.x>drone.x&&enemy.x<closest.x&&Math.abs(enemy.y-drone.y-vy*(enemy.x-drone.x)/640)<30))vy=0;
+    }
     b.shots.push({x:drone.x+33,y:drone.y,vx:640,vy});
   }
   function step(b,dt,input,plan,power,cue=()=>{}){
@@ -67,7 +72,7 @@ const DeadboltAttack=(()=>{
       b.dashCooldown=2.2;
       b.invulnerable=.55;
     }
-    if(input.fire)fire(b,cue);
+    if(input.fire)fire(b,cue,input.aimAssist);
     while(b.spawnIndex<plan.length&&plan[b.spawnIndex].at<=b.elapsed){
       const spec=plan[b.spawnIndex++];
       const y=55+spec.lane*(height-110)/4;
@@ -172,12 +177,13 @@ const DeadboltAttack=(()=>{
   function paint(canvas,b){
     const ctx=canvas.getContext?.('2d');
     if(!ctx)return;
-    const bg=ctx.createLinearGradient(0,0,0,height);
-    bg.addColorStop(0,'#020715');bg.addColorStop(.60,'#0d2940');bg.addColorStop(1,'#071421');
-    ctx.fillStyle=bg;ctx.fillRect(0,0,width,height);
-    const nebula=ctx.createRadialGradient(720,330,10,720,330,410);
-    nebula.addColorStop(0,'#255e6955');nebula.addColorStop(1,'#183f5600');
-    ctx.fillStyle=nebula;ctx.fillRect(0,0,width,height);
+    if(!images.perimeter){
+      images.perimeter=new Image();
+      images.perimeter.src='assets/deadbolt-perimeter.webp';
+    }
+    const backdrop=images.perimeter;
+    if(backdrop.complete&&backdrop.naturalWidth)ctx.drawImage(backdrop,0,0,width,height);
+    else{ctx.fillStyle='#061326';ctx.fillRect(0,0,width,height);}
     for(let i=0;i<98;i++){
       const layer=i%3;
       const x=((i*137.53-b.time*(14+layer*23))%width+width)%width;
