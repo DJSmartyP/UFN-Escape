@@ -65,6 +65,7 @@ const save = () => localStorage.setItem(SAVE_KEY,JSON.stringify(state));
 const restored = () => checklist.every(([key])=>state[key]);
 function show(screen){
   if(screen!=='game')resetCameraTransfer();
+  if(screen==='intro')displayedCamera=null;
   for(const id of ['intro','briefing','game','battle','ending'])$(id).classList.toggle('hidden',id!==screen);
   $('restartBtn').hidden=screen==='intro'||screen==='briefing';
   $('topBar').inert=screen==='briefing';
@@ -269,7 +270,7 @@ function renderHotspot(key){
   return '<button class="'+classNames.join(' ')+'" data-object="'+key+'" type="button"><span class="hotspot-icon" aria-hidden="true">'+(icons[key]||'▣')+'</span><span>'+label+doorStatus+'</span></button>';
 }
 
-function render(){if(!state.started||state.ended)return;tick();const index=Math.max(0,rooms.findIndex(room=>room.id===state.room&&roomAvailable(room)));const current=rooms[index];state.room=current.id;$('roomDeck').textContent=current.deck;$('roomName').textContent=current.name;$('roomDescription').textContent=current.description;$('roomIndex').textContent=`${String(index+1).padStart(2,'0')} / ${String(rooms.length).padStart(2,'0')}`;$('room').className=`room room-${current.id}`;$('room').setAttribute('aria-label',current.name);$('roomArt').style.backgroundImage=`url("${cameraArt(current)}")`;$('prevRoom').disabled=index===0;$('prevRoom').setAttribute('aria-label',index===0?'No previous room':`Go to ${rooms[index-1].name}`);$('room').dataset.power=state.power?'online':'offline';renderRoute(index);$('hotspots').innerHTML=current.objects.map(renderHotspot).join('');$('stationStatus').textContent=restored()?'RESTORED':state.power?'PARTIAL POWER':'OFFLINE';$('threatStatus').textContent=state.defense?'REPELLED':state.battle?.status==='active'?'ENGAGED':state.sensors?'GHOST CONTACTS':'UNKNOWN';$('operatorName').textContent=state.operator;$('eventLine').textContent=state.message;$('objectiveText').textContent=restored()?state.overrideApplied?'Assemble the release code from the four system seals and launch manually.':'Return to the shuttle bay and fit the mechanical override key to the shuttle cradle.':state.armed?'Run the defense encounter to protect the shuttle corridor.':state.sensors?'Ghost contacts inbound. Verify their identities and arm the defense grid.':'Search station records and restore the drone-accessible systems.';$('checklist').innerHTML=checklist.map(([key,label])=>`<li class="${state[key]?'done':''}">${label}</li>`).join('');renderInventory();}
+function render(){if(!state.started||state.ended)return;tick();const index=Math.max(0,rooms.findIndex(room=>room.id===state.room&&roomAvailable(room)));const current=rooms[index];state.room=current.id;$('roomDeck').textContent=current.deck;$('roomName').textContent=current.name;$('roomDescription').textContent=current.description;$('roomIndex').textContent=`${String(index+1).padStart(2,'0')} / ${String(rooms.length).padStart(2,'0')}`;$('room').className=`room room-${current.id}`;$('room').setAttribute('aria-label',current.name);renderCamera(current);$('prevRoom').disabled=index===0;$('prevRoom').setAttribute('aria-label',index===0?'No previous room':`Go to ${rooms[index-1].name}`);renderRoute(index);$('hotspots').innerHTML=current.objects.map(renderHotspot).join('');$('stationStatus').textContent=restored()?'RESTORED':state.power?'PARTIAL POWER':'OFFLINE';$('threatStatus').textContent=state.defense?'REPELLED':state.battle?.status==='active'?'ENGAGED':state.sensors?'GHOST CONTACTS':'UNKNOWN';$('operatorName').textContent=state.operator;$('eventLine').textContent=state.message;$('objectiveText').textContent=restored()?state.overrideApplied?'Assemble the release code from the four system seals and launch manually.':'Return to the shuttle bay and fit the mechanical override key to the shuttle cradle.':state.armed?'Run the defense encounter to protect the shuttle corridor.':state.sensors?'Ghost contacts inbound. Verify their identities and arm the defense grid.':'Search station records and restore the drone-accessible systems.';$('checklist').innerHTML=checklist.map(([key,label])=>`<li class="${state[key]?'done':''}">${label}</li>`).join('');renderInventory();}
 function renderRoute(index){
   const next=rooms[index+1];
   const locked=next&&!roomAvailable(next);
@@ -294,9 +295,11 @@ function cameraArt(room){
   return gate&&state[gate.flag]?gate.art:room.art;
 }
 const cameraArtReady=new Map();
+let displayedCamera,pendingCamera;
 let cameraChange=0;
 function resetCameraTransfer(){
   cameraChange++;
+  pendingCamera=null;
   $('cameraTransition').dataset.phase='';
   $('cameraLink').textContent='LIVE';
   $('cameraFeedStatus').textContent='';
@@ -318,11 +321,30 @@ function prepareCameraArt(path){
   }
   return cameraArtReady.get(path);
 }
-function transferCamera(room){
-  if(typeof Image==='undefined')return;
+function applyCamera(snapshot){
+  const art=$('roomArt');
+  art.style.backgroundImage=`url("${snapshot.path}")`;
+  art.dataset.power=snapshot.powered?'online':'offline';
+  displayedCamera=snapshot;
+}
+function renderCamera(room){
+  const path=cameraArt(room);
+  const powered=room.id==='engineering'&&state.power;
+  const snapshot={room:room.id,path,powered};
+  const matches=camera=>camera?.room===room.id&&camera.path===path&&camera.powered===powered;
+  if(!displayedCamera||typeof Image==='undefined'){applyCamera(snapshot);return;}
+  if(matches(pendingCamera))return;
+  if(matches(displayedCamera)){
+    if(pendingCamera)resetCameraTransfer();
+    return;
+  }
+  if(panel.open&&room.id===displayedCamera.room){prepareCameraArt(path);return;}
+  const moved=displayedCamera.room!==room.id;
+  pendingCamera=snapshot;
   const change=++cameraChange;
   const transition=$('cameraTransition');
   transition.dataset.phase='';
+  transition.dataset.announce=moved?'room':'';
   void transition.offsetWidth;
   transition.dataset.phase='linking';
   $('cameraLink').textContent='LINKING';
@@ -330,11 +352,14 @@ function transferCamera(room){
   $('cameraRoomTitle').textContent='';
   const delay=window.matchMedia('(prefers-reduced-motion: reduce)').matches?0:170;
   if(delay)DeadboltAudio.cue('static');
-  Promise.all([prepareCameraArt(cameraArt(room)),new Promise(resolve=>window.setTimeout(resolve,delay))]).then(([loaded])=>{
+  Promise.all([prepareCameraArt(path),new Promise(resolve=>window.setTimeout(resolve,delay))]).then(([loaded])=>{
     if(change!==cameraChange||state.room!==room.id||state.ended)return;
+    applyCamera(snapshot);
+    pendingCamera=null;
     $('cameraLink').textContent=loaded?'LIVE':'SIGNAL LOST';
-    $('cameraFeedStatus').textContent=loaded?'FEED ONLINE':'FEED UNAVAILABLE';
-    $('cameraRoomTitle').textContent=room.name;
+    $('cameraFeedStatus').textContent=moved&&loaded?'FEED ONLINE':loaded?'':'FEED UNAVAILABLE';
+    $('cameraRoomTitle').textContent=moved?room.name:'';
+    if(!loaded)transition.dataset.announce='room';
     transition.dataset.phase='linked';
   });
 }
@@ -347,7 +372,6 @@ function moveRoom(offset){
   state.room=next.id;
   state.sequence=[];
   save();
-  transferCamera(next);
   render();
 }
 
@@ -830,6 +854,11 @@ $('autoFire').addEventListener('click',()=>{
 });
 $('deployAttack').addEventListener('click',deployAttackDrone);
 document.addEventListener('click',event=>{const item=event.target.closest('[data-item]');if(item){examineItem(item.dataset.item);return;}const object=event.target.closest('[data-object]');if(object){openObject(object.dataset.object);return;}const action=event.target.closest('[data-act]');if(action){act(action.dataset.act,action.dataset.value,action.dataset.index);return;}});
+panel.addEventListener('close',()=>{
+  if(state.started&&!state.ended&&state.battle?.status!=='active'&&!panel.open&&!$('game').classList.contains('hidden')){
+    renderCamera(rooms.find(room=>room.id===state.room));
+  }
+});
 panel.addEventListener('submit',event=>{const form=event.target.closest('[data-form]');if(!form)return;event.preventDefault();const kind=form.dataset.form;if(kind==='life'){const values=['intake','scrub','vent'].map(name=>form.querySelector(`[name="${name}"]`).value.trim());solve(kind,values.join(','));}else solve(kind,form.querySelector('input').value);});
 $('evidencePicker').addEventListener('change',event=>{const key=event.target.value;$('evidenceText').innerHTML=key&&state.found.includes(key)&&!itemUsed(key)?transcript(key):'';});
 $('openBriefing').addEventListener('click',()=>{

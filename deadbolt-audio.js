@@ -2,7 +2,7 @@
 const DeadboltAudio=(()=>{
   const key='deadbolt-muted';
   let muted=localStorage.getItem(key)==='1';
-  let context,master,noiseBuffer,radio,music;
+  let context,master,noiseBuffer,radio,music,ambience;
   let scene='intro';
   const voices={
     connect:[{from:340,to:540,duration:.12,gain:.13},{from:760,to:910,duration:.13,gain:.11,delay:.10}],
@@ -24,6 +24,7 @@ const DeadboltAudio=(()=>{
   };
   function unlock(){
     if(muted)return;
+    playAmbience();
     const AudioContext=globalThis.AudioContext||globalThis.webkitAudioContext;
     if(!AudioContext)return;
     if(!context){
@@ -86,6 +87,11 @@ const DeadboltAudio=(()=>{
     return radio;
   }
   function prepareBattle(){if(!muted)music??=track('attack-score.wav',.37,true);}
+  function playAmbience(){
+    if(scene!=='game'||muted||document.hidden)return;
+    ambience??=track('station-ambience.ogg',.18,true);
+    if(ambience.paused)ambience.play().catch(()=>{});
+  }
   function battlefield(){
     unlock();
     prepareBattle();
@@ -100,6 +106,8 @@ const DeadboltAudio=(()=>{
     scene=next;
     if(next!=='briefing')stop(radio);
     if(next!=='battle')stop(music);
+    if(next==='game')playAmbience();
+    else stop(ambience,next==='intro'||next==='ending');
   }
   function battleEnded(){stop(music);}
   function toggle(battleActive){
@@ -107,10 +115,12 @@ const DeadboltAudio=(()=>{
     localStorage.setItem(key,muted?'1':'0');
     if(radio)radio.muted=muted;
     if(music)music.muted=muted;
+    if(ambience)ambience.muted=muted;
     if(master)master.gain.setValueAtTime(muted?0:.65,context.currentTime);
     if(muted){
       stop(radio,false);
       stop(music,false);
+      stop(ambience,false);
     }else{
       unlock();
       if(scene==='briefing'){
@@ -126,7 +136,9 @@ const DeadboltAudio=(()=>{
     if(hidden){
       stop(music,false);
       stop(radio,false);
+      stop(ambience,false);
     }else if(!muted){
+      playAmbience();
       if(scene==='battle'&&battleActive)battlefield();
       if(scene==='briefing'&&radio&&!radio.ended)radio.play().catch(()=>{});
     }
