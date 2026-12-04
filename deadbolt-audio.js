@@ -80,7 +80,7 @@ const DeadboltAudio=(()=>{
   function briefing(){
     unlock();
     if(muted)return;
-    radio??=track('central-command.wav?v=terminal-1',.85);
+    radio??=track('central-command.wav?v=docked-1',.85);
     radio.currentTime=0;
     radio.play().catch(()=>{radio.dispatchEvent(new Event('error'));});
     return radio;
