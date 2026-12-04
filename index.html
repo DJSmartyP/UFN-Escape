@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="battle.css?v=painted-1">
   <link rel="stylesheet" href="terminal.css">
   <link rel="stylesheet" href="puzzles.css">
-  <link rel="stylesheet" href="items.css?v=painted-1">
+  <link rel="stylesheet" href="items.css?v=access-1">
 </head>
 <body>
   <div class="noise" aria-hidden="true"></div>
@@ -49,7 +49,7 @@
           <nav class="room-navigation" aria-label="Move between station rooms">
             <button id="prevRoom" class="nav-arrow" type="button" aria-label="Previous room">← <span>PREVIOUS</span></button>
             <div class="room-route" id="roomRoute" aria-label="Station route"></div>
-            <button id="nextRoom" class="nav-arrow" type="button" aria-label="Next room"><span>NEXT</span> →</button>
+            <button id="nextRoom" class="nav-arrow" type="button" aria-label="Next room"><span id="nextRoomLabel">NEXT</span> →</button>
           </nav>
           <div class="room-footer"><span><i class="pulse"></i> DRONE R-7 // SELECT AN OBJECT</span><span id="eventLine">Internal power failure detected.</span></div>
           <div class="object-list" aria-label="Visible objects"><span class="eyebrow">IN THIS ROOM</span><div id="objectButtons"></div></div>
@@ -57,7 +57,7 @@
         <aside class="sidebar">
           <div class="side-card objective"><span class="eyebrow gold">PRIMARY OBJECTIVE</span><h3>Reach the shuttle</h3><p id="objectiveText">Restore station systems to unlock the shuttle cradle.</p></div>
           <div class="side-card checklist"><span class="eyebrow">RESTORATION CHECKLIST</span><ul id="checklist"></ul></div>
-          <div class="side-card inventory"><span class="eyebrow">DRONE CARGO & EVIDENCE</span><p id="gripperStatus" class="gripper-status">Gripper empty</p><div id="inventory" class="inventory-items"><span class="empty">No items recovered</span></div></div>
+          <div class="side-card inventory"><span class="eyebrow">DRONE CARGO & EVIDENCE</span><p id="gripperStatus" class="gripper-status">Gripper empty</p><p class="gripper-help">To use cargo on a room object, examine the item, select “Use item with drone gripper”, then select an object or reader.</p><p class="saved-notice" id="savedNotice" role="status"></p><div id="inventory" class="inventory-items"><span class="empty">No items recovered</span></div></div>
           <div class="side-card hint-card"><span class="eyebrow">MISSION ASSIST</span><p id="hintText">Hints are available if you get stuck.</p><button id="hintBtn" type="button" class="secondary">Reveal a hint</button></div>
         </aside>
       </div>
@@ -67,8 +67,8 @@
     <footer class="footer"><span>UFN // RELAY STATION N-7</span><span>A standalone browser escape room</span></footer>
   </main>
 
-  <dialog id="panel" aria-labelledby="panelTitle"><div class="panel-head"><div><span class="eyebrow gold" id="panelKicker"></span><h2 id="panelTitle"></h2></div><button id="closePanel" class="close" type="button" aria-label="Close panel">×</button></div><div id="panelBody" class="panel-body"></div><p id="panelFeedback" class="feedback" role="status"></p></dialog>
-  <script src="game-v2.js?v=painted-1" defer></script>
+  <dialog id="panel" aria-labelledby="panelTitle"><div class="panel-head"><div><span class="eyebrow gold" id="panelKicker"></span><h2 id="panelTitle"></h2></div><button id="closePanel" class="close" type="button" aria-label="Close panel">×</button></div><p class="saved-notice panel-saved" id="panelSaved" role="status"></p><p id="panelFeedback" class="feedback" role="status"></p><div id="panelBody" class="panel-body"></div></dialog>
+  <script src="game-v2.js?v=access-1" defer></script>
 </body>
 </html>
 
