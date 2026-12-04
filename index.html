@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="terminal.css?v=receiver-1">
   <link rel="stylesheet" href="puzzles.css">
   <link rel="stylesheet" href="items.css?v=receiver-1">
-  <link rel="stylesheet" href="operations.css?v=receiver-1">
+  <link rel="stylesheet" href="operations.css?v=crt-1">
 </head>
 <body>
   <div class="noise" aria-hidden="true"></div>
@@ -37,14 +37,14 @@
       <div class="receive-backdrop" aria-hidden="true"></div>
       <div class="receive-frame">
         <div class="receive-top">
-          <div class="receive-id"><img src="ufn-logo.webp" alt=""><div><small>United Federated Navy</small><strong>Secure receiver</strong></div></div>
+          <div class="receive-id"><span class="crt-emblem"><img src="ufn-logo.webp" alt="UFN crest"></span><div><small>United Federated Navy</small><strong>// Mission briefing</strong></div></div>
           <div class="receive-link"><span>RECEIVING // UFN CENTRAL COMMAND</span><span class="terminal-led" id="briefingStatus">TRANSMISSION RECEIVED</span></div>
           <button type="button" class="sound-toggle" id="briefingSoundToggle" aria-label="Mute sound" aria-pressed="false">◖))</button>
         </div>
         <div class="briefing-grid receive-grid">
           <div class="briefing-copy">
-            <p class="terminal-prompt">FROM UFN CENTRAL COMMAND / TO SHUTTLE N-7</p>
-            <h2 id="briefingTitle" tabindex="-1">Central Command</h2>
+            <h2 id="briefingTitle" tabindex="-1">// Central Command</h2>
+            <p class="terminal-prompt">FROM CENTRAL COMMAND / TO SHUTTLE N-7</p>
             <div class="message-surface"><blockquote class="command-message" id="briefingMessage">
               <p>Deadbolt shuttle, Central Command. You were due to leave in the shuttle once your team was back aboard. That’s still your only way out. <strong>Teleport is jammed</strong>, and the nearest UFN ship is more than an hour away.</p>
               <p>We’re reading a <strong>sixty-minute self-destruct warning</strong> from Deadbolt. We know you made it back aboard. We can see the shuttle is still in the bay.</p>
@@ -54,21 +54,65 @@
             <p class="briefing-postscript" id="briefingPostscript"><strong>Terminal notice</strong> · The countdown is held while this briefing is open. Closing it starts the clock.</p>
             <div class="briefing-actions"><button type="button" id="replayBriefing" class="secondary">Replay transmission</button><button type="button" id="revealBriefing" class="secondary" hidden>Show full message</button></div>
           </div>
-          <aside class="briefing-console receive-console">
-            <figure class="receive-camera" aria-label="R-7 camera in the shuttle bay">
-              <div class="receive-camera-art"></div><div class="receive-camera-tracking" aria-hidden="true"></div>
-              <figcaption><span>R-7 “BUCKET”</span><span>CAM 01</span></figcaption>
-            </figure>
+          <figure class="crt-plot">
+            <figcaption><span>// DEADBOLT SECURITY STATION</span><span>N-7 · FEED ACTIVE</span></figcaption>
+            <svg class="crt-map" viewBox="0 0 640 330" role="img" aria-label="Tactical display of Deadbolt, the docked shuttle, and unidentified contacts">
+              <defs>
+                <pattern id="briefingPlotGrid" width="20" height="20" patternUnits="userSpaceOnUse">
+                  <path d="M 20 0 H 0 V 20" fill="none" stroke="currentColor" stroke-opacity=".19" stroke-width=".7"/>
+                </pattern>
+                <pattern id="briefingPlotDots" width="7" height="7" patternUnits="userSpaceOnUse">
+                  <circle cx="2" cy="2" r="1" fill="currentColor" opacity=".46"/>
+                </pattern>
+                <radialGradient id="briefingPlotReturn">
+                  <stop stop-color="#ff704e" stop-opacity=".62"/><stop offset="1" stop-color="#ff704e" stop-opacity="0"/>
+                </radialGradient>
+              </defs>
+              <rect width="640" height="330" fill="url(#briefingPlotGrid)"/>
+              <g fill="none" stroke="currentColor" opacity=".50">
+                <circle cx="307" cy="169" r="63"/><circle cx="307" cy="169" r="108" stroke-dasharray="2 5"/><circle cx="307" cy="169" r="148" stroke-dasharray="2 5"/>
+                <path d="M307 13v309M19 169h602" opacity=".7" stroke-dasharray="4 6"/>
+                <path d="M111 253C151 201 246 199 264 129S391 64 473 112 513 206 582 214M74 273C185 192 171 215 221 135S385 43 473 84 555 182 612 194" opacity=".7"/>
+                <path d="M38 52h32m-32 0v25m564-25h-32m32 0v25M38 294h32m-32 0v-25m564 25h-32m32 0v-25"/>
+                <path d="M169 238 230 204 265 188" stroke-dasharray="4 4"/>
+                <path d="M440 100 494 75h78M360 183l52 37h121"/>
+              </g>
+              <path d="M108 244C169 209 226 212 256 152C274 102 340 79 391 105C432 127 442 174 481 197C512 217 547 232 574 250C524 268 446 250 411 211C382 170 330 152 301 183C267 220 188 259 108 244Z" fill="url(#briefingPlotDots)" opacity=".68"/>
+              <g class="crt-sweep" fill="none" stroke="currentColor"><path d="M307 169 459 169" opacity=".63"/><path d="M307 169 450 122" opacity=".25"/></g>
+              <g class="crt-returns">
+                <g transform="translate(434 106)"><circle r="18" fill="url(#briefingPlotReturn)"/><circle r="2.5" fill="#f59470"/></g>
+                <g transform="translate(472 141)"><circle r="14" fill="url(#briefingPlotReturn)"/><circle r="2.2" fill="#f59470"/></g>
+                <g transform="translate(517 159)"><circle r="17" fill="url(#briefingPlotReturn)"/><circle r="2.5" fill="#f59470"/></g>
+              </g>
+              <g fill="currentColor">
+                <circle cx="307" cy="169" r="4"/><circle cx="265" cy="188" r="3"/>
+                <text x="320" y="159">DEADBOLT / N-7</text><text x="54" y="242">SHUTTLE / DOCKED</text>
+                <text x="482" y="68">UNIDENTIFIED</text><text x="416" y="235">STATION PERIMETER</text>
+                <text x="48" y="72" opacity=".7">LOCAL SECTOR</text>
+              </g>
+            </svg>
             <div class="receive-audio" aria-hidden="true"><span>VOICE CHANNEL</span><div id="briefingSignal" class="receive-signal"></div></div>
-            <div class="terminal-log"><span>&gt; STATION SYSTEMS: OFFLINE</span><span>&gt; SHUTTLE DOORS: LOCKED</span><span>&gt; R-7 “BUCKET”: STANDBY</span><span>&gt; SELF-DESTRUCT: 60:00</span></div>
+          </figure>
+        </div>
+        <div class="crt-status-row">
+          <section class="crt-status-cell" aria-label="Station telemetry">
+            <h3>// Station telemetry</h3>
+            <div class="terminal-log"><span>&gt; STATION SYSTEMS: OFFLINE</span><span>&gt; SHUTTLE DOORS: LOCKED</span><span>&gt; SELF-DESTRUCT: 60:00</span></div>
+          </section>
+          <section class="crt-status-cell" aria-label="Extraction status">
+            <h3>// Extraction</h3>
+            <div class="terminal-log"><span>&gt; TELEPORT: JAMMED</span><span>&gt; UFN SHIP ETA: &gt; 60 MIN</span><span>&gt; R-7 “BUCKET”: STANDBY</span></div>
+          </section>
+          <section class="crt-status-cell crt-command" aria-label="Operator commands">
+            <h3>// Operator input</h3>
             <form id="loginForm" class="login-form">
-              <label for="callsign">OPERATOR CALLSIGN</label>
+              <label for="callsign">CALLSIGN</label>
               <input id="callsign" name="callsign" maxlength="18" value="UFN-OPERATOR" autocomplete="nickname">
               <button class="primary" type="submit">Close briefing &amp; begin mission</button>
             </form>
-          </aside>
+          </section>
         </div>
-        <div class="receive-bottom"><span>UFN CENTRAL COMMAND</span><span>DESTINATION / SHUTTLE N-7</span></div>
+        <div class="receive-bottom"><span>UFN CENTRAL COMMAND</span><span>SECURE CHANNEL / SHUTTLE N-7</span></div>
       </div>
     </section>
 
