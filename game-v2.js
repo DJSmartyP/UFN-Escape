@@ -4,7 +4,7 @@ const $ = id => document.getElementById(id);
 const panel = $('panel');
 
 const rooms = [
-  {id:'bay',name:'Shuttle Bay',deck:'DECK 03 / SHUTTLE BAY',description:'Drone R-7 is in the bay outside your shuttle. The cabin doors are locked and the launch cradle is clamped shut.',art:'assets/shuttle-bay.png',objects:['grate','locker','habLog','shuttle']},
+  {id:'bay',name:'Shuttle Bay',deck:'DECK 03 / SHUTTLE BAY',description:'R-7 “Bucket” is in the bay outside your shuttle. The cabin doors are locked and the launch cradle is clamped shut.',art:'assets/shuttle-bay.png',objects:['grate','locker','habLog','shuttle']},
   {id:'engineering',name:'Engineering Bay',deck:'DECK 02 / ENGINEERING',description:'Trace the wiring, reroute coolant, and restart the atmosphere plant.',art:'assets/engineering-bay.png',objects:['schematic','reactor','coolant','life','sweep']},
   {id:'operations',name:'Operations Hub',deck:'DECK 01 / OPERATIONS',description:'Align the sensor array, tune the relay, and decode its warning.',art:'assets/operations-hub.png',objects:['chart','sensors','beacon','comms','relay','decoder','cipherWheel']},
   {id:'defense',name:'Defense Gallery',deck:'DECK 01 / DEFENSE GALLERY',description:'Verify contact identities and defend the departure corridor.',art:'assets/defense-gallery.png',objects:['iffManual','iff','defense','launchProtocol']}
@@ -26,7 +26,7 @@ const enemyWaves = [
   [{at:0,lane:0,type:'decoy'},{at:1.8,lane:3,type:'scout'},{at:4,lane:1,type:'raider'},{at:6.5,lane:4,type:'scout'},{at:9,lane:2,type:'bomber'},{at:12,lane:0,type:'raider'}],
   [{at:0,lane:2,type:'raider'},{at:2,lane:4,type:'scout'},{at:4,lane:0,type:'decoy'},{at:6,lane:1,type:'bomber'},{at:8,lane:3,type:'raider'},{at:10,lane:4,type:'scout'},{at:12,lane:2,type:'bomber'}]
 ];
-const enemyStats = {scout:{hp:1,speed:.073,damage:1},raider:{hp:2,speed:.057,damage:2},bomber:{hp:3,speed:.045,damage:3},decoy:{hp:1,speed:.064,damage:0}};
+
 
 function blankState(){return {
   started:false,ended:null,operator:'UFN-OPERATOR',deadline:0,room:'bay',
@@ -34,7 +34,7 @@ function blankState(){return {
   power:false,coolant:false,life:false,sensors:false,comms:false,relay:false,decoded:false,iff:false,armed:false,defense:false,
   pipes:[...initialPipes],sequence:[],selectedHostiles:[],shuttleCode:false,shuttleStep:0,
   found:[],pinned:[],activePin:'',relayPatch:[],relayLead:'',wheelShift:0,
-  hintsUsed:0,hintStage:'',hintLevel:0,battle:null,retries:0,message:'Drone R-7 uplink established. Station systems offline.'
+  hintsUsed:0,hintStage:'',hintLevel:0,battle:null,retries:0,message:'R-7 “Bucket” uplink established. Station systems offline.'
 };}
 let state;
 let latestRecovery='';
@@ -74,7 +74,7 @@ function setPanel(kicker,title,body){
 }
 function start(){const name=$('callsign').value.trim().slice(0,18)||'UFN-OPERATOR';state=blankState();latestRecovery='';state.operator=name;state.started=true;state.deadline=Date.now()+LIMIT_MS;save();show('game');render();}
 function restart(){if(state.started&&!state.ended&&!confirm('Restart the mission and clear all drone progress?'))return;state=blankState();latestRecovery='';save();if(panel.open)panel.close();show('intro');}
-function finish(win){if(!state.ended){state.ended=win?'won':'lost';save();}if(panel.open)panel.close();show('ending');$('endingKicker').textContent=win?'MISSION COMPLETE // SHUTTLE AWAY':'MISSION FAILED // SCUTTLE COMPLETE';$('endingTitle').textContent=win?'YOU ESCAPED DEADBOLT.':'DEADBOLT SELF-DESTRUCTED.';$('endingBody').textContent=win?'Drone R-7 fired the manual launch relay. Your shuttle cleared the bay before Deadbolt self-destructed.':'The scuttle timer expired while your shuttle was still at the station.';const left=Math.max(0,state.deadline-Date.now());$('endingTime').textContent=win?`${Math.ceil(left/60000)} MIN REMAINING`:'60 MIN ELAPSED';$('endingHints').textContent=`${state.hintsUsed} HINT${state.hintsUsed===1?'':'S'} USED`;}
+function finish(win){if(!state.ended){state.ended=win?'won':'lost';save();}if(panel.open)panel.close();show('ending');$('endingKicker').textContent=win?'MISSION COMPLETE // SHUTTLE AWAY':'MISSION FAILED // SCUTTLE COMPLETE';$('endingTitle').textContent=win?'YOU ESCAPED DEADBOLT.':'DEADBOLT SELF-DESTRUCTED.';$('endingBody').textContent=win?'R-7 “Bucket” fired the manual launch relay. Your shuttle cleared the bay before Deadbolt self-destructed.':'The scuttle timer expired while your shuttle was still at the station.';const left=Math.max(0,state.deadline-Date.now());$('endingTime').textContent=win?`${Math.ceil(left/60000)} MIN REMAINING`:'60 MIN ELAPSED';$('endingHints').textContent=`${state.hintsUsed} HINT${state.hintsUsed===1?'':'S'} USED`;}
 function tick(){if(!state.started||state.ended)return;const left=Math.max(0,state.deadline-Date.now());const time=`${String(Math.floor(Math.ceil(left/1000)/60)).padStart(2,'0')}:${String(Math.ceil(left/1000)%60).padStart(2,'0')}`;$('timer').textContent=time;$('battleTimer').textContent=time;if(left===0)finish(false);}
 
 const itemInfo = {
@@ -444,7 +444,7 @@ const views={
   sweep:()=>artifact('sweep'),
   iffManual:()=>artifact('iffManual'),
   iff:()=>state.iff?`${done}<p>The accepted contacts have been separated from the copied headers.</p>${artifact('hostileProfiles')}`:!state.sensors||!state.decoded?'<p>Contact verification needs sensor tracks and the decoded warning.</p>':`<p>Four callsigns answer the dish. Select the headers whose handshake fails the recognition test.</p>${contacts.map(c=>`<div class="contact"><span>${c.name}<small> Bearing ${c.bearing}° · Handshake ${c.handshake}</small></span><button type="button" class="small-action ${state.selectedHostiles.includes(c.name)?'selected':''}" data-act="toggle-hostile" data-value="${c.name}">${state.selectedHostiles.includes(c.name)?'Marked':'Mark hostile'}</button></div>`).join('')}<button data-act="verify-iff">Verify selected contacts</button>`,
-  defense:()=>state.defense?`${done}<p>The Ghost assault was repelled. The station's departure corridor is secure.</p>`:!state.iff||!state.life?'<p>The defense grid needs verified targets and stable life support before it can arm.</p>':!state.armed?'<p>The grid wants a four-digit authorization from the two hostile contact suffixes. The recognition manual records the order it expects.</p><form data-form="defense"><label for="defenseCode">Four-digit defense authorization</label><input id="defenseCode" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required><button type="submit">Arm grid</button></form>':`<p>The grid is armed. Ghost craft are entering range. Take direct control of the defense battery.</p><button data-act="start-battle">Engage Ghost attack</button>`,
+  defense:()=>state.defense?`${done}<p>The Ghost assault was repelled. The station's departure corridor is secure.</p>`:!state.iff||!state.life?'<p>The defense grid needs verified targets and stable life support before it can arm.</p>':!state.armed?'<p>The grid wants a four-digit authorization from the two hostile contact suffixes. The recognition manual records the order it expects.</p><form data-form="defense"><label for="defenseCode">Four-digit defense authorization</label><input id="defenseCode" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required><button type="submit">Arm grid</button></form>':`<p>The grid is armed. Ghost craft are entering range. Switch to the UFN Attack Drone and intercept them.</p><button data-act="start-battle">Engage Ghost attack</button>`,
   launchProtocol:()=>artifact('launchProtocol')
 };
 const contacts=[{name:'UFN-12',bearing:45,handshake:'4-3-7'},{name:'UFN-34',bearing:120,handshake:'6-2-1'},{name:'C-20',bearing:240,handshake:'2-5-7'},{name:'UFN-31',bearing:300,handshake:'3-4-0'}];
@@ -522,7 +522,7 @@ const hintSteps=[
   ['decoded',['Examine the intercepted packet and the cipher wheel.','Turn the outer ring until its D is above the inner A, then decode the preview.']],
   ['iff',['The manual says genuine checksums equal the first two digits added together.','UFN-34 and UFN-31 have invalid handshakes. Mark those two.']],
   ['armed',['The defense code uses hostile suffixes in ascending bearing order.','UFN-34 is at 120°, UFN-31 at 300°. Enter 3431.']],
-  ['defense',['The armed grid needs a drone operator at the battery.','Start the attack game. Select Ghost contacts and fire; prioritise raiders and bombers.']],
+  ['defense',['The armed grid needs a drone operator at the battery.','Start the attack game. Pilot the UFN Attack Drone. Fire on Ghost craft, dodge their shots, and protect the UFN shuttles.']],
   ['overrideApplied',['The defense grid yielded a physical key for the shuttle cradle.','Examine the shuttle override key, select Use item, then select the shuttle launch controls in the bay.']],
   ['shuttleCode',['Return to the shuttle bay. Use the local cradle plate and the Defense Gallery protocol to order the four receipts.','Signal 4, Air 2, Scan 9, Grid 7 gives 4297.']]
 ];
@@ -540,65 +540,172 @@ function setBattlePower(value){
   save();
   renderBattle();
 }
-function freshBattle(){return {powerMode:'balanced',timeSinceImpact:0,status:'active',wave:0,elapsed:0,spawnIndex:0,enemies:[],shields:6,energy:6,kills:0,selected:null,lastTick:Date.now(),nextShotAt:0,nextId:0,message:'Ghost contacts entering the approach corridor.'};}
-function startBattle(){if(!state.armed||state.defense||state.ended)return;if(panel.open)panel.close();state.battle=freshBattle();save();show('battle');$('battle').scrollIntoView?.({block:'start'});renderBattle();}
-function retryBattle(){if(state.battle?.status!=='failed'||state.ended)return;state.retries++;state.deadline-=2*60*1000;if(state.deadline<=Date.now()){finish(false);return;}startBattle();}
-function returnFromBattle(){if(!state.battle||state.battle.status==='active')return;state.room='defense';show('game');$('game').scrollIntoView?.({block:'start'});render();}
-function battleTick(){const battle=state.battle;if(!battle||battle.status!=='active'||state.ended)return;const now=Date.now();if(document.hidden){battle.lastTick=now;return;}const seconds=Math.min(.35,Math.max(0,(now-battle.lastTick)/1000));battle.lastTick=now;if(seconds>0)advanceBattle(seconds);renderBattle();}
+const flightInput={keys:new Set(),target:null,heldFire:false,autoFire:false,dash:false};
 let lastBattleSave=0;
-function advanceBattle(seconds){
-  const b=state.battle;if(!b||b.status!=='active')return;
-  b.elapsed+=seconds;
-  b.timeSinceImpact=(b.timeSinceImpact??0)+seconds;
-  const mode=battlePower[b.powerMode]||battlePower.balanced;
-  b.energy=Math.min(6,b.energy+seconds*mode.recharge);
-  if(b.timeSinceImpact>=2)b.shields=Math.min(6,b.shields+seconds*mode.repair);
-  const plan=enemyWaves[b.wave];
-  while(b.spawnIndex<plan.length&&plan[b.spawnIndex].at<=b.elapsed){const spec=plan[b.spawnIndex++],stats=enemyStats[spec.type];b.enemies.push({id:++b.nextId,lane:spec.lane,type:spec.type,hp:stats.hp,progress:0});b.message=`Ghost ${spec.type} detected in lane ${spec.lane+1}.`;}
-  for(const enemy of b.enemies)enemy.progress+=enemyStats[enemy.type].speed*seconds;
-  const impacts=b.enemies.filter(enemy=>enemy.progress>=1);
-  for(const enemy of impacts){b.shields-=enemyStats[enemy.type].damage;if(enemyStats[enemy.type].damage)b.timeSinceImpact=0;b.message=enemy.type==='decoy'?'A UFN craft crossed safely. Hold fire on contacts marked UFN.':`A ${enemy.type} struck the station. Shields at ${Math.max(0,b.shields).toFixed(1)}.`;if(b.selected===enemy.id)b.selected=null;}
-  b.enemies=b.enemies.filter(enemy=>enemy.progress<1);
-  if(b.shields<=0){b.status='failed';b.message='The defense perimeter failed. Retry costs two mission minutes.';status('Ghost assault breached the station. Defense retry required.');save();return;}
-  if(b.spawnIndex===plan.length&&b.enemies.length===0){if(b.wave===enemyWaves.length-1){b.status='won';state.defense=true;state.overrideKey=true;record('overrideKey');b.message='Ghost attack repelled. Mechanical shuttle override key recovered.';status('Ghost assault repelled. Shuttle override key ejected into drone cargo.');save();}else{b.wave++;b.elapsed=0;b.spawnIndex=0;b.selected=null;b.message=`Wave ${b.wave+1} approaching. Recharge the battery.`;save();}}
-  if(Date.now()-lastBattleSave>1000){save();lastBattleSave=Date.now();}
+let lastFlightFrame=0;
+let lastBattleHud=0;
+function resetFlightInput(){
+  flightInput.keys.clear();
+  flightInput.target=null;
+  flightInput.heldFire=false;
+  flightInput.autoFire=false;
+  flightInput.dash=false;
+  $('autoFire').setAttribute('aria-pressed','false');
 }
-function selectEnemy(id){const b=state.battle;if(!b||b.status!=='active')return;if(b.enemies.some(enemy=>enemy.id===id)){b.selected=id;renderBattle();}}
-function fire(){const b=state.battle;if(!b||b.status!=='active')return;const enemy=b.enemies.find(item=>item.id===b.selected);if(!enemy){b.message='Select a Ghost contact on the radar first.';renderBattle();return;}if(b.energy<1){b.message='Battery recharging. Wait for one energy unit.';renderBattle();return;}if(Date.now()<b.nextShotAt){b.message='Battery cooling. Fire again in a moment.';renderBattle();return;}b.energy-=1;b.nextShotAt=Date.now()+500;enemy.hp--;if(enemy.hp<=0){b.enemies=b.enemies.filter(item=>item.id!==enemy.id);b.selected=null;if(enemy.type==='decoy'){b.shields-=2;b.timeSinceImpact=0;b.message='Friendly UFN craft hit! Station shields lose two points.';if(b.shields<=0){b.status='failed';status('Friendly fire and Ghost damage breached the defense perimeter.');}}else{b.kills++;b.message=`Ghost ${enemy.type} destroyed. ${b.kills} contact${b.kills===1?'':'s'} stopped.`;}}else b.message=`Hit confirmed. Ghost ${enemy.type} has ${enemy.hp} armour remaining.`;save();renderBattle();}
-function renderBattle(){
+function startBattle(){
+  if(!state.armed||state.defense||state.ended)return;
+  if(panel.open)panel.close();
+  state.battle=DeadboltAttack.create();
+  resetFlightInput();
+  save();
+  show('battle');
+  $('battle').scrollIntoView?.({block:'start'});
+  renderBattle();
+}
+function deployAttackDrone(){
+  if(state.battle?.status!=='ready'||state.ended)return;
+  state.battle.status='active';
+  state.battle.message='UFN Attack Drone launched. Intercept hostile craft before they reach Deadbolt.';
+  lastFlightFrame=0;
+  save();
+  renderBattle();
+  $('attackCanvas').focus?.({preventScroll:true});
+}
+function retryBattle(){
+  if(state.battle?.status!=='failed'||state.ended)return;
+  state.retries++;
+  state.deadline-=2*60*1000;
+  if(state.deadline<=Date.now()){finish(false);return;}
+  startBattle();
+}
+function returnFromBattle(){
+  if(!['won','failed'].includes(state.battle?.status))return;
+  resetFlightInput();
+  state.room='defense';
+  show('game');
+  $('game').scrollIntoView?.({block:'start'});
+  render();
+}
+function advanceBattle(seconds,input={}){
+  const battle=state.battle;
+  if(!battle||battle.status!=='active')return;
+  const plan=enemyWaves[battle.wave];
+  const mode=battlePower[battle.powerMode]||battlePower.balanced;
+  DeadboltAttack.step(battle,seconds,input,plan,mode);
+  if(battle.shields<=0){
+    battle.status='failed';
+    status('Ghost assault breached the station. Defense retry required.');
+  }else if(battle.spawnIndex===plan.length&&!battle.enemies.length){
+    if(battle.wave===enemyWaves.length-1){
+      battle.status='won';
+      state.defense=true;
+      state.overrideKey=true;
+      record('overrideKey');
+      status('Ghost assault repelled. Shuttle override key saved to drone cargo.');
+    }else{
+      battle.wave++;
+      battle.elapsed=-2;
+      battle.spawnIndex=0;
+      battle.bolts=[];
+      battle.message=`Wave ${battle.wave+1} approaching. Review reactor power.`;
+    }
+  }
+  if(battle.status!=='active'||Date.now()-lastBattleSave>1000){
+    save();
+    lastBattleSave=Date.now();
+  }
+}
+function battleFrame(now){
+  const battle=state.battle;
+  if(battle?.status==='active'&&!state.ended&&!document.hidden){
+    const seconds=lastFlightFrame?Math.min(.04,(now-lastFlightFrame)/1000):0;
+    lastFlightFrame=now;
+    if(seconds>0){
+      const keys=flightInput.keys;
+      advanceBattle(seconds,{
+        target:flightInput.target,
+        up:keys.has('arrowup')||keys.has('w'),down:keys.has('arrowdown')||keys.has('s'),
+        left:keys.has('arrowleft')||keys.has('a'),right:keys.has('arrowright')||keys.has('d'),
+        fire:flightInput.heldFire||flightInput.autoFire||keys.has(' ')||keys.has('f'),
+        dash:flightInput.dash
+      });
+      flightInput.dash=false;
+    }
+    DeadboltAttack.paint($('attackCanvas'),battle);
+    if(now-lastBattleHud>90||battle.status!=='active'){
+      renderBattle(false);
+      lastBattleHud=now;
+    }
+  }else lastFlightFrame=0;
+  requestAnimationFrame(battleFrame);
+}
+function renderBattle(paint=true){
   const b=state.battle;if(!b)return;
-  $('battle').classList.toggle('battle-live',b.status==='active');
+  const active=b.status==='active';
+  const ready=b.status==='ready';
+  $('battle').classList.toggle('battle-live',active);
+  $('attackReady').classList.toggle('hidden',!ready);
   $('battleWave').textContent=`${Math.min(b.wave+1,enemyWaves.length)} / ${enemyWaves.length}`;
-  $('battleShields').textContent=`${Math.max(0,b.shields).toFixed(1)} / 6`;
+  $('battleShields').textContent=`${b.shields.toFixed(1)} / 6`;
   $('battleEnergy').textContent=`${Math.floor(b.energy)} / 6`;
-  $('battleKills').textContent=String(b.kills);
-  const target=b.enemies.find(enemy=>enemy.id===b.selected);
-  $('selectedContact').textContent=target?`${target.type==='decoy'?'FRIENDLY':target.type.toUpperCase()} / LANE ${target.lane+1}`:'Select a contact';
-  $('battleLog').textContent=b.message;
-  $('fireBtn').disabled=b.status!=='active'||!target||b.energy<1;
-  const powerMode=b.powerMode||'balanced';
+  $('battleKills').textContent=b.chain>1?`${b.score} · ×${b.chain}`:String(b.score);
+  if($('battleLog').textContent!==b.message)$('battleLog').textContent=b.message;
+  $('fireBtn').disabled=!active;
+  $('autoFire').disabled=!active;
+  $('dashBtn').disabled=!active||b.dashCooldown>0;
+  $('dashBtn').textContent=b.dashCooldown>0?`Dodge ${b.dashCooldown.toFixed(1)}s`:'Dodge';
+  const powerMode=Object.hasOwn(battlePower,b.powerMode)?b.powerMode:'balanced';
   if($('powerHelp').textContent!==battlePower[powerMode].help)$('powerHelp').textContent=battlePower[powerMode].help;
   for(const mode of Object.keys(battlePower)){
     const control=$('mode-'+mode);
     const pressed=String(powerMode===mode);
     if(control.getAttribute?.('aria-pressed')!==pressed)control.setAttribute('aria-pressed',pressed);
-    control.disabled=b.status!=='active';
+    control.disabled=!active;
   }
-  $('shieldMeter').value=Math.max(0,b.shields);
+  $('shieldMeter').value=b.shields;
   $('batteryMeter').value=b.energy;
-  const radar=$('battleRadar');
-  const signature=b.enemies.map(enemy=>enemy.id).join(',');
-  if(radar.dataset.signature!==signature){
-    radar.innerHTML=`<div class="radar-grid">${[0,1,2,3,4].map(i=>`<div class="radar-lane"><span>${String(i+1).padStart(2,'0')}</span></div>`).join('')}</div>${b.enemies.map(enemy=>`<button class="radar-enemy ${enemy.type}" type="button" data-enemy="${enemy.id}" aria-label="${enemy.type} contact in lane ${enemy.lane+1}"><img class="craft-sprite" src="assets/ships/${enemy.type}-fleet.webp" alt=""><small></small></button>`).join('')}`;
-    radar.dataset.signature=signature;
-  }
-  for(const enemy of b.enemies){const button=radar.querySelector(`[data-enemy="${enemy.id}"]`);if(!button)continue;button.style.left=`${7+enemy.progress*82}%`;button.style.top=`${10+enemy.lane*20}%`;button.classList.toggle('selected',b.selected===enemy.id);button.setAttribute('aria-label',`${enemy.type==='decoy'?'Friendly UFN craft':`Ghost ${enemy.type}`} in lane ${enemy.lane+1}, ${enemy.hp} armour remaining`);button.querySelector('small').textContent=enemy.type==='decoy'?'UFN':enemy.hp>1?String(enemy.hp):'';}
-  const done=b.status!=='active';$('battleResult').classList.toggle('hidden',!done);$('battleRetry').classList.toggle('hidden',b.status!=='failed');$('battleReturn').classList.toggle('hidden',!done);
+  if(paint)DeadboltAttack.paint($('attackCanvas'),b);
+  const done=!active&&!ready;
+  $('battleResult').classList.toggle('hidden',!done);
+  $('battleRetry').classList.toggle('hidden',b.status!=='failed');
+  $('battleReturn').classList.toggle('hidden',!done);
   $('battleResultTitle').textContent=b.status==='won'?'GHOST ATTACK REPELLED':'STATION SHIELDS DOWN';
-  $('battleResultBody').textContent=b.status==='won'?`The battery stopped ${b.kills} contacts. The defense grid ejected a mechanical shuttle override key. Saved to drone cargo.`:'The Ghost attack breached the perimeter. You can retry the encounter; two minutes are deducted from the mission clock.';
+  $('battleResultBody').textContent=b.status==='won'?`The UFN Attack Drone stopped ${b.kills} contacts. Shuttle override key saved to Bucket’s cargo.`:'The Ghost attack breached the perimeter. A retry costs two mission minutes.';
 }
-
-document.addEventListener('click',event=>{const item=event.target.closest('[data-item]');if(item){examineItem(item.dataset.item);return;}const object=event.target.closest('[data-object]');if(object){openObject(object.dataset.object);return;}const action=event.target.closest('[data-act]');if(action){act(action.dataset.act,action.dataset.value,action.dataset.index);return;}const enemy=event.target.closest('[data-enemy]');if(enemy)selectEnemy(Number(enemy.dataset.enemy));});
+function pointAttackDrone(event){
+  const box=$('attackCanvas').getBoundingClientRect();
+  flightInput.target={
+    x:(event.clientX-box.left)*DeadboltAttack.width/box.width,
+    y:(event.clientY-box.top)*DeadboltAttack.height/box.height
+  };
+}
+$('attackCanvas').addEventListener('pointerdown',event=>{
+  if(state.battle?.status!=='active')return;
+  pointAttackDrone(event);
+  $('attackCanvas').setPointerCapture(event.pointerId);
+});
+$('attackCanvas').addEventListener('pointermove',event=>{
+  if(state.battle?.status!=='active'||(event.pointerType==='touch'&&!$('attackCanvas').hasPointerCapture(event.pointerId)))return;
+  pointAttackDrone(event);
+});
+$('fireBtn').addEventListener('pointerdown',event=>{
+  if(state.battle?.status!=='active')return;
+  flightInput.heldFire=true;
+  $('fireBtn').setPointerCapture(event.pointerId);
+});
+for(const event of ['pointerup','pointercancel','lostpointercapture']){
+  $('fireBtn').addEventListener(event,()=>{flightInput.heldFire=false;});
+}
+$('fireBtn').addEventListener('click',event=>{
+  if(event.detail===0&&state.battle?.status==='active')advanceBattle(.001,{fire:true});
+});
+$('dashBtn').addEventListener('click',()=>{flightInput.dash=true;});
+$('autoFire').addEventListener('click',()=>{
+  flightInput.autoFire=!flightInput.autoFire;
+  $('autoFire').setAttribute('aria-pressed',String(flightInput.autoFire));
+});
+$('deployAttack').addEventListener('click',deployAttackDrone);
+document.addEventListener('click',event=>{const item=event.target.closest('[data-item]');if(item){examineItem(item.dataset.item);return;}const object=event.target.closest('[data-object]');if(object){openObject(object.dataset.object);return;}const action=event.target.closest('[data-act]');if(action){act(action.dataset.act,action.dataset.value,action.dataset.index);return;}});
 panel.addEventListener('submit',event=>{const form=event.target.closest('[data-form]');if(!form)return;event.preventDefault();const kind=form.dataset.form;if(kind==='life'){const values=['intake','scrub','vent'].map(name=>form.querySelector(`[name="${name}"]`).value.trim());solve(kind,values.join(','));}else solve(kind,form.querySelector('input').value);});
 $('pinPicker').addEventListener('change',event=>pinClue(event.target.value));
 $('unpinClue').addEventListener('click',()=>{
@@ -611,7 +718,38 @@ $('unpinClue').addEventListener('click',()=>{
 });
 $('loginForm').addEventListener('submit',event=>{event.preventDefault();start();});
 $('restartBtn').addEventListener('click',restart);$('endingRestart').addEventListener('click',restart);$('closePanel').addEventListener('click',()=>panel.close());$('hintBtn').addEventListener('click',hint);
-$('prevRoom').addEventListener('click',()=>moveRoom(-1));$('nextRoom').addEventListener('click',()=>moveRoom(1));$('fireBtn').addEventListener('click',fire);$('battleRetry').addEventListener('click',retryBattle);$('battleReturn').addEventListener('click',returnFromBattle);
-document.addEventListener('keydown',event=>{if(panel.open||event.altKey||event.ctrlKey||event.metaKey)return;if(state.battle?.status==='active'){const powerKey={1:'shields',2:'balanced',3:'battery'}[event.key];if(powerKey){event.preventDefault();setBattlePower(powerKey);return;}if((event.key===' '&&event.target?.tagName!=='BUTTON')||event.key.toLowerCase()==='f'){event.preventDefault();fire();}return;}if(event.key==='ArrowLeft')moveRoom(-1);if(event.key==='ArrowRight')moveRoom(1);});
-if(state.ended)finish(state.ended==='won');else if(state.started){if(state.battle?.status==='active'){state.battle.lastTick=Date.now();show('battle');renderBattle();}else{show('game');render();}}else show('intro');
-setInterval(()=>{tick();battleTick();},180);
+$('prevRoom').addEventListener('click',()=>moveRoom(-1));$('nextRoom').addEventListener('click',()=>moveRoom(1));$('battleRetry').addEventListener('click',retryBattle);$('battleReturn').addEventListener('click',returnFromBattle);
+document.addEventListener('keydown',event=>{
+  if(panel.open||event.altKey||event.ctrlKey||event.metaKey)return;
+  const key=event.key.toLowerCase();
+  if(state.battle?.status==='active'){
+    const powerKey={1:'shields',2:'balanced',3:'battery'}[key];
+    if(powerKey){event.preventDefault();setBattlePower(powerKey);return;}
+    if(key==='shift'){if(!event.repeat)flightInput.dash=true;return;}
+    if(key===' '&&event.target?.tagName==='BUTTON')return;
+    if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright',' ','f'].includes(key)){
+      event.preventDefault();
+      if(key!==' '&&key!=='f')flightInput.target=null;
+      flightInput.keys.add(key);
+    }
+    return;
+  }
+  if(key==='arrowleft')moveRoom(-1);
+  if(key==='arrowright')moveRoom(1);
+});
+document.addEventListener('keyup',event=>flightInput.keys.delete(event.key.toLowerCase()));
+if(typeof window!=='undefined')window.addEventListener('blur',()=>{
+  flightInput.keys.clear();
+  flightInput.heldFire=false;
+});
+if(state.ended)finish(state.ended==='won');
+else if(state.started){
+  if(['ready','active'].includes(state.battle?.status)){
+    // Radar battles saved during the previous release can be redeployed.
+    if(state.battle.version!==2){state.battle=DeadboltAttack.create();save();}
+    show('battle');
+    renderBattle();
+  }else{show('game');render();}
+}else show('intro');
+setInterval(tick,180);
+if(typeof requestAnimationFrame==='function')requestAnimationFrame(battleFrame);

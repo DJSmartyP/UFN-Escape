@@ -96,3 +96,28 @@
   .battle-live #fireBtn:disabled{opacity:1;background:#243e49;color:#adbfc7;border-color:#648291}
   .battle-radar{height:clamp(208px,34dvh,300px)}
 }
+.attack-viewport{min-width:0;border:1px solid #557484;background:#071622;align-self:start}
+.attack-flight{position:relative;background:#070f1c}
+#attackCanvas{display:block;width:100%;height:auto;aspect-ratio:2/1;touch-action:none;cursor:crosshair}
+#attackCanvas:focus-visible{outline:2px solid #dfc781;outline-offset:-3px}
+.attack-ready{position:absolute;inset:0;display:grid;place-items:center;padding:12px;text-align:center;background:#041320d9}
+.attack-ready>div{max-width:500px;padding:16px 21px;border:1px solid #7297a8;background:#102b3bed}
+.attack-ready h3{margin:0;color:#ffe5a6;font:800 36px/.95 'Barlow Condensed',sans-serif}
+.attack-ready p{color:#d6e6ea;font-size:14px;line-height:1.45;margin:10px 0}
+.flight-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.flight-actions #fireBtn{grid-column:1/-1;margin:0}
+.flight-actions button{min-height:40px;border:1px solid #64859a;color:#e5f1f5;background:#19394c;padding:5px;font-size:13px;touch-action:none}
+.flight-actions #fireBtn:not(:disabled){background:#eac470;color:#071d29}
+.flight-actions button[aria-pressed=true]{border-color:#92dfbb;color:#bef3d4;background:#20463d}
+.flight-actions button:disabled{opacity:.52}
+@media(max-width:600px){
+  .attack-ready>div{padding:7px 10px}
+  .attack-ready h3{font-size:25px}
+  .attack-ready p{font-size:12px;margin:6px 0}
+  .attack-ready button{min-height:34px;padding:6px 10px;font-size:12px}
+  .battle-live .combat-dock{grid-template-columns:minmax(0,1fr);gap:4px}
+  .battle-live .flight-actions{grid-template-columns:repeat(3,minmax(0,1fr));grid-row:1}
+  .battle-live .flight-actions #fireBtn{grid-column:auto;grid-row:auto;min-height:40px;margin:0}
+  .battle-live .power-routing{grid-row:2}
+  .power-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+}
