@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#071321">
+  <meta name="theme-color" content="#050e07">
   <meta name="description" content="A 60-minute UFN browser escape room. Operate a maintenance drone and launch your shuttle before a derelict UFN security station self-destructs.">
   <title>Operation Deadbolt — Browser Escape Room</title>
   <link rel="stylesheet" href="styles.css">
@@ -13,24 +13,31 @@
   <link rel="stylesheet" href="puzzles.css">
   <link rel="stylesheet" href="items.css?v=receiver-1">
   <link rel="stylesheet" href="operations.css?v=crt-1">
+  <link rel="stylesheet" href="terminal-shell.css?v=1">
 </head>
-<body>
+<body class="crt-terminal">
   <div class="noise" aria-hidden="true"></div>
   <main class="shell">
     <header class="topbar" id="topBar">
-      <div class="brand"><img src="ufn-logo.webp" alt="United Federated Navy emblem"><div><span class="eyebrow">United Federated Navy</span><strong>OPERATION DEADBOLT</strong></div></div>
-      <div class="top-actions"><span class="build-tag">INTERACTIVE MISSION // 01</span><button class="sound-toggle" id="soundToggle" type="button" aria-label="Mute sound" aria-pressed="false"><span aria-hidden="true" id="soundIcon">◖))</span> <span id="soundLabel">Sound on</span></button><button class="text-button" id="restartBtn" type="button">Restart mission</button></div>
+      <div class="brand"><span class="crt-emblem"><img src="ufn-logo.webp" alt="United Federated Navy emblem"></span><div><span class="eyebrow">United Federated Navy</span><strong>OPERATION DEADBOLT</strong></div></div>
+      <div class="top-actions"><span class="build-tag">REMOTE OPERATIONS // N-7</span><button class="sound-toggle" id="soundToggle" type="button" aria-label="Mute sound" aria-pressed="false"><span aria-hidden="true" id="soundIcon">◖))</span> <span id="soundLabel">Sound on</span></button><button class="text-button" id="restartBtn" type="button">Restart mission</button></div>
     </header>
 
     <section id="intro" class="screen operation-cover" aria-label="Operation Deadbolt title screen">
-      <div class="cover-camera" aria-hidden="true"></div>
-      <div class="cover-copy">
-        <p class="eyebrow gold">United Federated Navy</p>
-        <h1>Operation <em>Deadbolt</em></h1>
-        <p>A 60-minute escape room. You’re locked in a shuttle aboard a derelict UFN security station.</p>
-        <button type="button" id="openBriefing" class="primary">Open Command transmission</button>
+      <div class="cover-status"><span>// UFN SHUTTLE TERMINAL</span><span class="crt-link">MESSAGE WAITING</span></div>
+      <div class="cover-console">
+        <div class="cover-copy">
+          <p class="eyebrow gold">MISSION FILE / N-7</p>
+          <h1>Operation <em>Deadbolt</em></h1>
+          <p>A 60-minute escape room. You’re locked in a shuttle aboard a derelict UFN security station.</p>
+          <button type="button" id="openBriefing" class="primary">Open Command transmission</button>
+        </div>
+        <figure class="cover-monitor" aria-label="Bucket’s camera preview of the Shuttle Bay">
+          <div class="cover-camera" aria-hidden="true"></div>
+          <div class="camera-overlay" aria-hidden="true"></div>
+          <figcaption class="camera-bar"><span>R-7 “BUCKET” / CAMERA PREVIEW</span><span>SHUTTLE BAY</span></figcaption>
+        </figure>
       </div>
-      <div class="cover-status"><span>SECURE CHANNEL / N-7</span><span>MESSAGE WAITING</span></div>
     </section>
 
     <section id="briefing" class="receive-screen screen hidden" aria-labelledby="briefingTitle">
@@ -151,18 +158,22 @@
       <div class="game-grid">
         <div class="main-column">
           <div class="room-heading"><div><p class="eyebrow gold" id="roomDeck">DECK 03 / SHUTTLE BAY</p><h2 id="roomName">Shuttle Bay</h2></div><p id="roomDescription">You are locked inside the shuttle. R-7 has reached the bay.</p></div>
-          <div class="room room-bay" id="room" aria-label="Shuttle bay">
-            <div class="room-art" id="roomArt" aria-hidden="true"></div>
-            <div class="room-vignette" aria-hidden="true"></div>
-            <div id="hotspots"></div>
-            <span class="room-index" id="roomIndex">01 / 04</span>
+          <div class="camera-console">
+            <div class="camera-bar"><span>R-7 “BUCKET” / CAMERA FEED</span><span class="crt-link">LIVE</span></div>
+            <div class="room room-bay" id="room" aria-label="Shuttle bay">
+              <div class="room-art" id="roomArt" aria-hidden="true"></div>
+              <div class="room-vignette" aria-hidden="true"></div>
+              <div class="camera-overlay" aria-hidden="true"></div>
+              <div id="hotspots"></div>
+              <span class="room-index" id="roomIndex">01 / 04</span>
+            </div>
           </div>
           <nav class="room-navigation" aria-label="Move between station rooms">
             <button id="prevRoom" class="nav-arrow" type="button" aria-label="Previous room">← <span>PREVIOUS</span></button>
             <div class="room-route" id="roomRoute" aria-label="Station route"></div>
             <button id="nextRoom" class="nav-arrow" type="button" aria-label="Next room"><span id="nextRoomLabel">NEXT</span> →</button>
           </nav>
-          <div class="room-footer"><span><i class="pulse"></i> R-7 “BUCKET” // SELECT AN OBJECT</span><span id="eventLine">Internal power failure detected.</span></div>
+          <div class="room-footer"><span><i class="pulse"></i> // CAMERA LOG</span><span id="eventLine">Internal power failure detected.</span></div>
           <div class="object-list" aria-label="Visible objects"><span class="eyebrow">IN THIS ROOM</span><div id="objectButtons"></div></div>
         </div>
         <aside class="sidebar">
