@@ -12,8 +12,8 @@
   <link rel="stylesheet" href="terminal.css?v=receiver-1">
   <link rel="stylesheet" href="puzzles.css">
   <link rel="stylesheet" href="items.css?v=receiver-1">
-  <link rel="stylesheet" href="operations.css?v=room-feed-1">
-  <link rel="stylesheet" href="terminal-shell.css?v=3">
+  <link rel="stylesheet" href="operations.css?v=hatch-1">
+  <link rel="stylesheet" href="terminal-shell.css?v=hatch-1">
 </head>
 <body class="crt-terminal">
   <div class="noise" aria-hidden="true"></div>
@@ -180,12 +180,14 @@
             <button id="nextRoom" class="nav-arrow" type="button" aria-label="Next room"><span id="nextRoomLabel">NEXT</span> →</button>
           </nav>
           <div class="room-footer"><span><i class="pulse"></i> // CAMERA LOG</span><span id="eventLine">Internal power failure detected.</span></div>
-          <div class="object-list" aria-label="Visible objects"><span class="eyebrow">IN THIS ROOM</span><div id="objectButtons"></div></div>
+          <div class="inventory-deck">
+            <div class="inventory-deck-controls"><button id="openInventory" class="secondary" type="button" aria-haspopup="dialog" aria-controls="panel">Inventory <span id="inventoryCount" aria-hidden="true">0</span></button><button id="openEvidence" class="secondary" type="button" aria-haspopup="dialog" aria-controls="panel">Evidence Log</button><p id="gripperStatus" class="gripper-status">Gripper empty</p></div>
+            <p class="saved-notice" id="savedNotice" role="status"></p>
+          </div>
         </div>
         <aside class="sidebar">
           <div class="side-card objective"><span class="eyebrow gold">PRIMARY OBJECTIVE</span><h3>Launch your shuttle</h3><p id="objectiveText">Restore station systems to unlock the shuttle cradle.</p></div>
           <div class="side-card checklist"><span class="eyebrow">RESTORATION CHECKLIST</span><ul id="checklist"></ul></div>
-          <div class="side-card inventory"><span class="eyebrow">DRONE CARGO & EVIDENCE</span><p id="gripperStatus" class="gripper-status">Gripper empty</p><p class="gripper-help">To use cargo on a room object, examine the item, select “Use item with drone gripper”, then select an object or reader.</p><p class="saved-notice" id="savedNotice" role="status"></p><div id="inventory" class="inventory-items"><span class="empty">No items recovered</span></div></div>
           <div class="side-card hint-card"><span class="eyebrow">MISSION ASSIST</span><p id="hintText">Hints are available if you get stuck.</p><button id="hintBtn" type="button" class="secondary">Reveal a hint</button></div>
         </aside>
       </div>
@@ -196,27 +198,30 @@
   </main>
 
   <dialog id="panel" aria-labelledby="panelTitle">
-    <div class="panel-head"><div><span class="eyebrow gold" id="panelKicker"></span><h2 id="panelTitle"></h2></div><div class="panel-actions"><button class="sound-toggle" id="panelSoundToggle" type="button" aria-label="Mute sound" aria-pressed="false">◖))</button><button id="closePanel" class="close" type="button" aria-label="Close panel">×</button></div></div>
+    <div class="panel-head"><div><span class="eyebrow gold" id="panelKicker"></span><h2 id="panelTitle" tabindex="-1"></h2></div><div class="panel-actions"><button class="sound-toggle" id="panelSoundToggle" type="button" aria-label="Mute sound" aria-pressed="false">◖))</button><button id="closePanel" class="close" type="button" aria-label="Close panel">×</button></div></div>
     <p class="saved-notice panel-saved" id="panelSaved" role="status"></p>
     <p id="panelFeedback" class="feedback" role="status"></p>
+    <button id="backToInventory" class="secondary" type="button" hidden>← Back to inventory</button>
     <div class="panel-workspace">
       <details id="evidenceDrawer" class="evidence-drawer" hidden>
-        <summary>Pinned clues <span id="pinCount"></span></summary>
+        <summary>Evidence Log</summary>
         <div class="evidence-tools">
-          <label for="pinPicker">Pin from evidence log</label>
-          <select id="pinPicker"></select>
-          <div id="pinList" class="pin-list" aria-label="Pinned clues"></div>
-          <div id="pinnedText" class="pinned-text"></div>
-          <button id="unpinClue" type="button" hidden>Unpin this clue</button>
+          <label for="evidencePicker">Read a recovered clue</label>
+          <select id="evidencePicker"></select>
+          <div id="evidenceText" class="evidence-text"></div>
         </div>
       </details>
       <div id="panelBody" class="panel-body"></div>
+      <section id="inventoryPane" class="inventory-pane" aria-label="Drone cargo and evidence" hidden>
+        <p class="gripper-help">Select cargo to examine it. To apply an item, load it into the gripper, then select an object or reader in the room.</p>
+        <div id="inventory" class="inventory-items"><span class="empty">No items recovered</span></div>
+      </section>
     </div>
   </dialog>
   <script src="briefing-cues.js?v=crew-take-1" defer></script>
   <script src="deadbolt-briefing.js?v=room-feed-1" defer></script>
   <script src="deadbolt-audio.js?v=crew-take-1" defer></script>
   <script src="attack-drone.js?v=receiver-1" defer></script>
-  <script src="game-v2.js?v=room-feed-1" defer></script>
+  <script src="game-v2.js?v=hatch-1" defer></script>
 </body>
 </html>
