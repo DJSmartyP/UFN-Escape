@@ -35,3 +35,35 @@
   #nextRoom[data-cursor]:not([data-cursor=""]){cursor:var(--drone-cursor),pointer}
   [data-object] > *{cursor:inherit}
 }
+
+/* The physical original and the plain evidence transcript use the same clue text. */
+.document-original.paper,.document-original.sticky,.document-original.maintenance,.document-original.manual,.document-original.receipt,.document-original.plate{
+  color:#262521;
+  background:#e5d0a3 url("assets/documents/paper.webp") center/100% 100%;
+  border-color:#8e7854;
+  box-shadow:1px 5px 2px #0005,0 15px 20px #0007;
+}
+.document-original.paper{border-radius:1px 8px 5px 2px;border-bottom:3px dashed #aa9369}
+.document-original.sticky{width:min(100%,410px);margin-inline:auto;background:#f2d57a url("assets/documents/sticky.webp") center/100% 100%;border-top:12px solid #b58d32}
+.document-original.maintenance{border-left:8px solid #b89d6a}
+.document-original.manual{background:#e9e6d8 url("assets/documents/official.webp") center/100% 100%;border:4px double #687189}
+.document-original.receipt{width:min(100%,390px);margin-inline:auto;border:0;border-bottom:4px dotted #857454;background-color:#f5e9ca}
+.document-original.plate{background:#c7a76b url("assets/documents/metal.webp") center/100% 100%;border:4px ridge #af8846}
+.document-original:is(.paper,.sticky,.maintenance,.manual,.receipt,.plate)::before{display:none}
+.document-original:is(.paper,.sticky,.maintenance,.manual,.receipt,.plate) :is(h3,header,header strong,footer,.artifact-copy p){
+  color:inherit;
+  border-color:#584b4260;
+}
+.document-original:is(.paper,.maintenance,.sticky) .artifact-copy p{font-family:Georgia,serif;font-size:16px}
+.document-original.sticky h3{font-family:'Segoe Print',Georgia,serif;font-size:18px}
+.document-original.manual header{align-items:center;color:#233857}
+.document-original.manual header span{margin-right:auto}
+.document-emblem{width:32px;height:32px;object-fit:contain}
+.document-original.manual h3{color:#263d5c}
+.document-original.receipt :is(h3,.artifact-copy p){font-family:Consolas,monospace}
+.document-original.plate .artifact-copy strong{font-family:Consolas,monospace;letter-spacing:.05em}
+.evidence-transcript h3{margin:8px 0 12px}
+.evidence-transcript .transcript-source{font-size:11px;color:#a9c1cc}
+.evidence-transcript .artifact-code{padding:0;border:0;background:none;color:inherit;font:inherit;font-weight:bold}
+
+.terminal-copy h1 em{font-size:.75em;letter-spacing:-.025em}

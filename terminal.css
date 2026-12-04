@@ -17,7 +17,7 @@
 .terminal-log span:last-child{color:#f18782}
 .login-form{margin-top:27px}.login-form label{display:block;color:#e8c46f;font-size:12px;font-weight:800;margin-bottom:8px}.login-form>div{display:flex;gap:8px}.login-form input{min-width:0;flex:1;max-width:260px;background:#04121c;border:1px solid #6c8ba0;color:#edf2f2;padding:14px 12px;font-size:16px}.login-form button{white-space:nowrap;min-height:51px}.login-form small{display:block;color:#8299a8;margin-top:10px;font-size:11px}
 .drone-monitor{position:relative;overflow:hidden;border-left:2px solid #506979;background:#04121d;min-height:500px}
-.drone-image{position:absolute;inset:0;background:url('assets/operations-hub.png') center/cover;filter:saturate(.7) contrast(1.14) brightness(.75)}
+.drone-image{position:absolute;inset:0;background:url('assets/shuttle-bay.png') center/cover;filter:saturate(.7) contrast(1.14) brightness(.75)}
 .drone-monitor:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#07172555,transparent 30%),linear-gradient(0deg,#05131dbb,transparent 32%),radial-gradient(circle at center,transparent 20%,#07172588 100%)}
 .monitor-scan{position:absolute;inset:0;z-index:1;background:repeating-linear-gradient(0deg,transparent 0 5px,#8bc5db13 6px 7px);pointer-events:none}
 .monitor-crosshair{position:absolute;z-index:2;left:50%;top:50%;transform:translate(-50%,-50%);font:300 92px/1 'DM Sans',sans-serif;color:#b5ddd378;text-shadow:0 0 16px #8acebd}
@@ -25,3 +25,5 @@
 .monitor-top{top:23px}.monitor-bottom{bottom:23px;color:#83d9b7}
 @media(max-width:1000px){.terminal-main{grid-template-columns:1fr}.terminal-copy{padding:40px}.drone-monitor{min-height:330px;border-left:0;border-top:2px solid #506979}.terminal-copy h1{font-size:90px}}
 @media(max-width:650px){.terminal-intro{padding:18px 0 30px}.terminal-top,.terminal-bottom{padding:10px 12px;font-size:9px}.terminal-top span:nth-child(2),.terminal-bottom span:last-child{display:none}.terminal-copy{padding:30px 20px}.terminal-copy h1{font-size:72px}.terminal-lede{font-size:16px}.terminal-brief{font-size:14px}.login-form>div{flex-direction:column}.login-form input{max-width:none;width:100%}.login-form button{justify-content:center}.drone-monitor{min-height:240px}.terminal-log{font-size:11px}}
+
+@media(min-width:1001px){.terminal-copy{padding-block:32px}.terminal-copy h1{margin:17px 0 19px;font-size:clamp(62px,6vw,104px)}.terminal-log{margin:15px 0;padding-block:10px;gap:4px}.login-form{margin-top:17px}}

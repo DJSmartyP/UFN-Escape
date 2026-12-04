@@ -1,6 +1,6 @@
-# UFN Escape: Dead Station
+# UFN Deadbolt
 
-A browser escape room set aboard a derelict UFN relay station. Operate maintenance drone R-7, restore the station, repel a Ghost attack, and open the shuttle route for the stranded crew before the 60-minute mission clock expires.
+A browser escape room set on a derelict UFN security station. You are trapped inside a docked shuttle. Operate drone R-7, restore the station, repel the Ghost attack, and launch manually before Deadbolt self-destructs.
 
 Play: https://djsmartyp.github.io/UFN-Escape/
 
