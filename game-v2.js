@@ -5,15 +5,16 @@ const panel = $('panel');
 
 const rooms = [
   {id:'bay',name:'Shuttle Bay',deck:'DECK 03 / SHUTTLE BAY',description:'R-7 “Bucket” is in the bay outside your shuttle. The cabin doors are locked and the launch cradle is clamped shut.',art:'assets/shuttle-bay-hatch-locked.webp',objects:['grate','locker','engineeringReader','habLog','shuttle']},
-  {id:'engineering',name:'Engineering Bay',deck:'DECK 02 / ENGINEERING',description:'Trace the wiring, reroute coolant, and restart the atmosphere plant.',art:'assets/engineering-bay.png',objects:['schematic','reactor','coolant','life','sweep']},
-  {id:'operations',name:'Operations Hub',deck:'DECK 01 / OPERATIONS',description:'Align the sensor array, tune the relay, and decode its warning.',art:'assets/operations-hub.png',objects:['chart','sensors','beacon','comms','relay','decoder','cipherWheel']},
-  {id:'defense',name:'Defense Gallery',deck:'DECK 01 / DEFENSE GALLERY',description:'Verify contact identities and defend the departure corridor.',art:'assets/defense-gallery.png',objects:['iffManual','iff','defense','launchProtocol']}
+  {id:'engineering',name:'Engineering Bay',deck:'DECK 02 / ENGINEERING',description:'Trace the wiring, reroute coolant, and restart the atmosphere plant.',art:'assets/engineering-sealed.webp',objects:['schematic','reactor','coolant','life','sweep','operationsHatch']},
+  {id:'operations',name:'Operations Hub',deck:'DECK 01 / OPERATIONS',description:'Align the sensor array, tune the relay, and decode its warning.',art:'assets/operations-sealed.webp',objects:['chart','sensors','beacon','comms','relay','decoder','cipherWheel','defenseHatch']},
+  {id:'defense',name:'Defense Gallery',deck:'DECK 01 / DEFENSE GALLERY',description:'Verify contact identities and defend the departure corridor.',art:'assets/defense-alert.webp',objects:['iffManual','iff','defense','launchProtocol','returnHatch']}
 ];
 const names = {
   grate:'Floor grate',locker:'Supply locker',engineeringReader:'Engineering badge reader',habLog:'Habitation log',shuttle:'Shuttle launch controls',
   schematic:'Wiring schematic',reactor:'Power junction',coolant:'Coolant manifold',life:'Life support',
   chart:'Sector chart',sensors:'Sensor array',beacon:'Beacon plate',comms:'Communications',relay:'Packet router',decoder:'Signal decoder',cipherWheel:'Cipher wheel',
-  sweep:'Sweep record',iffManual:'IFF manual',iff:'Contact verifier',defense:'Defense grid',launchProtocol:'Launch protocol'
+  sweep:'Sweep record',iffManual:'IFF manual',iff:'Contact verifier',defense:'Defense grid',launchProtocol:'Launch protocol',
+  operationsHatch:'Operations hatch',defenseHatch:'Security bulkhead',returnHatch:'Return to Operations'
 };
 const icons = {grate:'⌕',locker:'▤',engineeringReader:'▣',habLog:'≡',shuttle:'➤',schematic:'⌁',reactor:'ϟ',coolant:'⊕',life:'◌',chart:'✧',sensors:'◎',beacon:'⌖',comms:'≋',relay:'⤨',decoder:'⌘',cipherWheel:'◉',sweep:'⌁',iffManual:'▤',iff:'⊙',defense:'✦',launchProtocol:'≡'};
 const checklist = [['power','Main power'],['coolant','Coolant loop'],['life','Life support'],['sensors','Sensor array'],['comms','Communications'],['iff','Contact verification'],['defense','Defense grid']];
@@ -30,7 +31,7 @@ const enemyWaves = [
 
 function blankState(){return {
   started:false,ended:null,operator:'UFN-OPERATOR',deadline:0,room:'bay',
-  badge:false,engineeringOpen:false,lockerUnlocked:false,cell:false,cellInstalled:false,tag:false,strip:false,lens:false,chartRevealed:false,cartridge:false,relayKey:false,overrideKey:false,overrideApplied:false,heldItem:null,
+  badge:false,engineeringOpen:false,operationsOpen:false,defenseOpen:false,lockerUnlocked:false,cell:false,cellInstalled:false,tag:false,strip:false,lens:false,chartRevealed:false,cartridge:false,relayKey:false,overrideKey:false,overrideApplied:false,heldItem:null,
   power:false,coolant:false,life:false,sensors:false,comms:false,relay:false,decoded:false,iff:false,armed:false,defense:false,
   pipes:[...initialPipes],sequence:[],selectedHostiles:[],shuttleCode:false,shuttleStep:0,
   found:[],relayPatch:[],relayLead:'',wheelShift:0,
@@ -38,7 +39,12 @@ function blankState(){return {
 };}
 let state;
 let latestRecovery='';
-try { state = {...blankState(),...JSON.parse(localStorage.getItem(SAVE_KEY) || '{}')}; } catch {state=blankState();}
+try {
+  const saved = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}');
+  state = {...blankState(),...saved};
+  state.operationsOpen = saved.operationsOpen ?? Boolean(saved.power);
+  state.defenseOpen = saved.defenseOpen ?? Boolean(saved.decoded);
+} catch {state=blankState();}
 if(!Array.isArray(state.found))state.found=[];
 if(!Array.isArray(state.relayPatch))state.relayPatch=[];
 if(!Array.isArray(state.pipes)||state.pipes.length!==9)state.pipes=[...initialPipes];
@@ -47,11 +53,14 @@ if(!Array.isArray(state.selectedHostiles))state.selectedHostiles=[];
 // Older saves may already be beyond the new badge reader.
 if(state.cellInstalled||state.power||state.room!=='bay')state.engineeringOpen=true;
 const roomGates={
-  engineering:{ready:()=>state.engineeringOpen,title:'Engineering hatch',detail:'The hatch has an independent UFN badge reader beside it.'},
-  operations:{ready:()=>state.power,title:'Unpowered bulkhead',detail:'The door motor needs main power from the junction in engineering.'},
-  defense:{ready:()=>state.decoded,title:'Security bulkhead',detail:'The reader is waiting for the emergency warning. Route and decode the intercepted packet in operations.'}
+  engineering:{object:'engineeringReader',flag:'engineeringOpen',art:'assets/shuttle-bay-hatch-open.webp'},
+  operations:{object:'operationsHatch',flag:'operationsOpen',requires:'power',art:'assets/engineering-open.webp',
+    detail:'The door motor needs main power from the junction in Engineering.'},
+  defense:{object:'defenseHatch',flag:'defenseOpen',requires:'decoded',art:'assets/operations-open.webp',
+    detail:'The security panel is waiting for the emergency warning. Route and decode the intercepted packet in Operations.'}
 };
-const roomAvailable=room=>!roomGates[room.id]||roomGates[room.id].ready();
+const exitGates=Object.fromEntries(Object.values(roomGates).map(gate=>[gate.object,gate]));
+const roomAvailable=room=>!roomGates[room.id]||state[roomGates[room.id].flag];
 const save = () => localStorage.setItem(SAVE_KEY,JSON.stringify(state));
 const restored = () => checklist.every(([key])=>state[key]);
 function show(screen){
@@ -247,15 +256,28 @@ function examineItem(key,recovered=[]){
   $('panelTitle').focus?.();
 }
 
-function render(){if(!state.started||state.ended)return;tick();const index=Math.max(0,rooms.findIndex(room=>room.id===state.room&&roomAvailable(room)));const current=rooms[index];state.room=current.id;$('roomDeck').textContent=current.deck;$('roomName').textContent=current.name;$('roomDescription').textContent=current.description;$('roomIndex').textContent=`${String(index+1).padStart(2,'0')} / ${String(rooms.length).padStart(2,'0')}`;$('room').className=`room room-${current.id}`;$('room').setAttribute('aria-label',current.name);$('roomArt').style.backgroundImage=`url("${cameraArt(current)}")`;$('prevRoom').disabled=index===0;$('prevRoom').setAttribute('aria-label',index===0?'No previous room':`Go to ${rooms[index-1].name}`);renderRoute(index);$('hotspots').innerHTML=current.objects.map(key=>`<button class="hotspot ${key} ${(key==='engineeringReader'?state.engineeringOpen:state[key])?'complete':''} ${key==='defense'&&state.armed&&!state.defense?'alert':''}" data-object="${key}" type="button"><span class="hotspot-icon" aria-hidden="true">${icons[key]}</span><span>${names[key]}</span></button>`).join('');$('stationStatus').textContent=restored()?'RESTORED':state.power?'PARTIAL POWER':'OFFLINE';$('threatStatus').textContent=state.defense?'REPELLED':state.battle?.status==='active'?'ENGAGED':state.sensors?'GHOST CONTACTS':'UNKNOWN';$('operatorName').textContent=state.operator;$('eventLine').textContent=state.message;$('objectiveText').textContent=restored()?state.overrideApplied?'Assemble the release code from the four system seals and launch manually.':'Return to the shuttle bay and fit the mechanical override key to the shuttle cradle.':state.armed?'Run the defense encounter to protect the shuttle corridor.':state.sensors?'Ghost contacts inbound. Verify their identities and arm the defense grid.':'Search station records and restore the drone-accessible systems.';$('checklist').innerHTML=checklist.map(([key,label])=>`<li class="${state[key]?'done':''}">${label}</li>`).join('');renderInventory();}
+function renderHotspot(key){
+  const gate=exitGates[key];
+  const open=gate&&state[gate.flag];
+  const ready=gate?.requires&&state[gate.requires]&&!open;
+  const label=open?'Enter '+rooms[rooms.findIndex(room=>room.id===state.room)+1].name:names[key];
+  const doorStatus=ready?' · READY':'';
+  const classNames=['hotspot',key];
+  if(open||state[key])classNames.push('complete');
+  if(ready)classNames.push('hatch-ready');
+  if(key==='defense'&&state.armed&&!state.defense)classNames.push('alert');
+  return '<button class="'+classNames.join(' ')+'" data-object="'+key+'" type="button"><span class="hotspot-icon" aria-hidden="true">'+(icons[key]||'▣')+'</span><span>'+label+doorStatus+'</span></button>';
+}
+
+function render(){if(!state.started||state.ended)return;tick();const index=Math.max(0,rooms.findIndex(room=>room.id===state.room&&roomAvailable(room)));const current=rooms[index];state.room=current.id;$('roomDeck').textContent=current.deck;$('roomName').textContent=current.name;$('roomDescription').textContent=current.description;$('roomIndex').textContent=`${String(index+1).padStart(2,'0')} / ${String(rooms.length).padStart(2,'0')}`;$('room').className=`room room-${current.id}`;$('room').setAttribute('aria-label',current.name);$('roomArt').style.backgroundImage=`url("${cameraArt(current)}")`;$('prevRoom').disabled=index===0;$('prevRoom').setAttribute('aria-label',index===0?'No previous room':`Go to ${rooms[index-1].name}`);$('room').dataset.power=state.power?'online':'offline';renderRoute(index);$('hotspots').innerHTML=current.objects.map(renderHotspot).join('');$('stationStatus').textContent=restored()?'RESTORED':state.power?'PARTIAL POWER':'OFFLINE';$('threatStatus').textContent=state.defense?'REPELLED':state.battle?.status==='active'?'ENGAGED':state.sensors?'GHOST CONTACTS':'UNKNOWN';$('operatorName').textContent=state.operator;$('eventLine').textContent=state.message;$('objectiveText').textContent=restored()?state.overrideApplied?'Assemble the release code from the four system seals and launch manually.':'Return to the shuttle bay and fit the mechanical override key to the shuttle cradle.':state.armed?'Run the defense encounter to protect the shuttle corridor.':state.sensors?'Ghost contacts inbound. Verify their identities and arm the defense grid.':'Search station records and restore the drone-accessible systems.';$('checklist').innerHTML=checklist.map(([key,label])=>`<li class="${state[key]?'done':''}">${label}</li>`).join('');renderInventory();}
 function renderRoute(index){
   const next=rooms[index+1];
   const locked=next&&!roomAvailable(next);
   if(next&&!locked)prepareCameraArt(cameraArt(next));
-  if(rooms[index].id==='bay'&&!state.engineeringOpen)prepareCameraArt('assets/shuttle-bay-hatch-open.webp');
-  $('nextRoom').disabled=!next||(locked&&next.id==='engineering');
-  $('nextRoom').title=locked&&next.id==='engineering'?'Use the Engineering badge reader in the camera feed.':'';
-  $('nextRoom').setAttribute('aria-label',locked&&next.id==='engineering'?'Engineering hatch locked':locked?'Inspect locked passage: '+roomGates[next.id].title:next?'Go to '+next.name:'No next room');
+  if(locked)prepareCameraArt(roomGates[next.id].art);
+  $('nextRoom').disabled=!next||locked;
+  $('nextRoom').title=locked?'Operate the '+names[roomGates[next.id].object]+' in the camera feed.':'';
+  $('nextRoom').setAttribute('aria-label',locked?'Forward passage locked':next?'Go to '+next.name:'No next room');
   $('nextRoomLabel').textContent=locked?'LOCKED':'NEXT';
   $('roomRoute').innerHTML=rooms.map((room,i)=>{
     if(!roomAvailable(room))return '<span class="route-node sealed" aria-label="Undiscovered area">Sealed</span>';
@@ -263,7 +285,13 @@ function renderRoute(index){
     return '<span class="route-node '+(current?'current':'')+'"'+(current?' aria-current="location"':'')+'>'+room.name+'</span>';
   }).join('');
 }
-function cameraArt(room){return room.id==='bay'&&state.engineeringOpen?'assets/shuttle-bay-hatch-open.webp':room.art;}
+function cameraArt(room){
+  if(room.id==='defense'&&state.defense)return 'assets/defense-clear.webp';
+  if(room.id==='bay'&&state.shuttleStep===2)return 'assets/shuttle-bay-launch-ready.webp';
+  const next=rooms[rooms.indexOf(room)+1];
+  const gate=next&&roomGates[next.id];
+  return gate&&state[gate.flag]?gate.art:room.art;
+}
 const cameraArtReady=new Map();
 let cameraChange=0;
 function resetCameraTransfer(){
@@ -313,12 +341,7 @@ function moveRoom(offset){
   const index=rooms.findIndex(room=>room.id===state.room);
   const next=rooms[index+offset];
   if(!next||!state.started||state.ended||state.battle?.status==='active')return;
-  if(!roomAvailable(next)){
-    const gate=roomGates[next.id];
-    if(next.id==='engineering')return;
-    setPanel('DRONE R-7 / PASSAGE SEALED',gate.title,'<p>'+gate.detail+'</p>');
-    return;
-  }
+  if(!roomAvailable(next))return;
   if(panel.open)panel.close();
   state.room=next.id;
   state.sequence=[];
@@ -350,8 +373,8 @@ function itemMismatch(key){
   const item=itemInfo[state.heldItem]?.label;
   const contexts={
     engineeringReader:state.engineeringOpen?'The hatch is already unlocked.':'The hatch reader takes a UFN access badge.',
-    operations:'The bulkhead needs station power.',
-    defense:'The security reader needs the decoded warning.',
+    operationsHatch:'Operate the door control with the drone manipulator.',
+    defenseHatch:'Operate the security panel with the drone manipulator.',
     locker:state.lockerUnlocked?'The locker is already unlocked.':'The locker reader takes a UFN access badge.',
     reactor:state.cellInstalled?'The junction already has a cell.':'The junction needs a compatible power cell.',
     chart:state.chartRevealed?'The chart markings are already visible.':'The chart needs a way to cut through the glare.',
@@ -363,9 +386,28 @@ function itemMismatch(key){
   const context=contexts[key]||'This object has no place to use that item.';
   return 'Cannot use '+item+' here. '+context+' The item is still in the gripper.';
 }
+function operateHatch(key,room,gate){
+  if(state[gate.flag]){moveRoom(1);return;}
+  if(!state[gate.requires]){
+    DeadboltAudio.cue('inspect');
+    setPanel(room.deck,names[key],'<p>'+gate.detail+'</p>');
+    if(state.heldItem)feedback(itemMismatch(key),'error');
+    return;
+  }
+  state[gate.flag]=true;
+  DeadboltAudio.cue('success');
+  status(names[key]+' open. Select the doorway or use Next to enter.');
+  render();
+  document.querySelector?.('#hotspots [data-object="'+key+'"]')?.focus();
+}
+
 function openObject(key){
   const room=rooms.find(candidate=>candidate.objects.includes(key));
-  if(!state.started||state.ended||!room||room.id!==state.room||!roomAvailable(room))return;
+  if(!state.started||state.ended||!room||room.id!==state.room||!roomAvailable(room)||state.battle?.status==='active')return;
+  const gate=exitGates[key];
+  if(key==='returnHatch'){moveRoom(-1);return;}
+  if(gate?.requires){operateHatch(key,room,gate);return;}
+  if(key==='engineeringReader'&&state.engineeringOpen){moveRoom(1);return;}
   const clue={shuttle:'cradlePlate',habLog:'habLog',schematic:'schematic',beacon:'beacon',sweep:'sweep',cipherWheel:'cipherWheel',iffManual:'iffManual',launchProtocol:'launchProtocol'}[key];
   if(clue)record(clue);
   const applied=applyHeldItem(key);
@@ -543,7 +585,7 @@ function act(name,value,index){
   if(name==='peel-tag'&&state.tag&&!state.strip){state.strip=true;record('strip');status('The service tag concealed a maintenance strip.');render();examineItem('tag',['strip']);return;}
   if(name==='open-cartridge'&&state.cartridge&&!state.relayKey){state.relayKey=true;record('relayKey','packet');status('The cartridge yielded a relay key and encrypted packet.');render();examineItem('cartridge',['relayKey','packet']);return;}
   if(name==='clear-sequence'){state.sequence=[];save();openObject(state.room==='engineering'?'reactor':'relay');return;}
-  if(name==='breaker'&&state.cellInstalled&&state.strip&&!state.power){const answer=['C','A','B','D'];state.sequence.push(value);if(state.sequence[state.sequence.length-1]!==answer[state.sequence.length-1]){state.sequence=[];save();openObject('reactor');feedback('Cold-start breakers reset. Recheck the colour order and schematic.','error');return;}if(state.sequence.length===answer.length){state.sequence=[];state.power=true;record('powerSeal');updateAfter('reactor','Main power restored. Operations Hub access granted.');return;}save();openObject('reactor');return;}
+  if(name==='breaker'&&state.cellInstalled&&state.strip&&!state.power){const answer=['C','A','B','D'];state.sequence.push(value);if(state.sequence[state.sequence.length-1]!==answer[state.sequence.length-1]){state.sequence=[];save();openObject('reactor');feedback('Cold-start breakers reset. Recheck the colour order and schematic.','error');return;}if(state.sequence.length===answer.length){state.sequence=[];state.power=true;record('powerSeal');updateAfter('reactor','Main power restored. The Operations hatch control is ready.');return;}save();openObject('reactor');return;}
   if(name==='rotate-pipe'&&state.power&&!state.coolant){const tile=Number(index);if(Number.isInteger(tile)&&tile>=0&&tile<9){state.pipes[tile]=(state.pipes[tile]+1)%4;save();openObject('coolant');}return;}
   if(name==='test-pipes'&&state.power&&!state.coolant){if(coolantConnected()){state.coolant=true;updateAfter('coolant','Coolant flow restored through the central filter.');feedback('Coolant flow stable.','success');}else feedback('Flow does not reach OUT through the central filter. Rotate the pipe pieces.','error');return;}
   if(name.startsWith('relay-')&&state.room==='operations'&&state.relayKey&&state.comms&&!state.relay){handleRelay(name,value);return;}
@@ -563,7 +605,7 @@ function solve(kind,value){
   if(kind==='life'&&state.coolant&&!state.life){const parts=entered.split(',').map(Number);if(parts.length===3&&parts.every(n=>Number.isInteger(n)&&n>=0&&n<=9)){const [intake,scrub,vent]=parts;const output=[16+2*intake-scrub,12+intake+vent,93+2*scrub+vent];if(output.join(',')==='21,18,101'){state.life=true;record('lifeSeal');updateAfter('life','Life support restored. Air acceptance receipt filed.');feedback('Atmosphere stable.','success');return;}feedback(`Readings: oxygen ${output[0]}, temperature ${output[1]}, pressure ${output[2]}. Compare the habitation log.`, 'error');return;}}
   if(kind==='sensors'&&state.power&&state.chartRevealed&&!state.sensors&&entered==='927'){state.sensors=true;record('sensorSeal');updateAfter('sensors','Sensors online. Four contacts detected. Scan acceptance receipt filed.');feedback('Sensor alignment accepted.','success');return;}
   if(kind==='comms'&&state.power&&state.sensors&&!state.comms&&entered==='284'){state.comms=true;state.cartridge=true;record('commsSeal','cartridge');updateAfter('comms','Communications restored. Damaged cartridge and signal receipt recovered.');feedback('Relay channel locked.','success');return;}
-  if(kind==='decoder'&&state.relay&&!state.decoded&&state.wheelShift===3&&entered===decodedPreview()){state.decoded=true;record('decodedPacket');updateAfter('decoder','Warning decoded. Defense Gallery access granted.');feedback('Intercept decrypted.','success');return;}
+  if(kind==='decoder'&&state.relay&&!state.decoded&&state.wheelShift===3&&entered===decodedPreview()){state.decoded=true;record('decodedPacket');updateAfter('decoder','Warning decoded. The security bulkhead can now be released.');feedback('Intercept decrypted.','success');return;}
   if(kind==='defense'&&state.iff&&state.life&&!state.armed&&entered==='3431'){state.armed=true;updateAfter('defense','Defense grid armed. Ghost craft entering range.');feedback('Authorization accepted. Prepare to fight.','success');return;}
   if(kind==='shuttle'&&restored()&&state.overrideApplied&&!state.shuttleCode&&entered==='4297'){state.shuttleCode=true;updateAfter('shuttle','Shuttle release code accepted.');feedback('Release authorized.','success');return;}
   const rejection={

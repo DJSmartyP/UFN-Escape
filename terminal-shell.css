@@ -241,7 +241,19 @@
 
 .crt-terminal .room.room-bay .hotspot.engineeringReader{left:28%;top:47%;max-width:146px}
 .crt-terminal .room.room-bay .hotspot.engineeringReader:not(.complete){border-color:#d4aa68}
+.crt-terminal .room .hotspot.operationsHatch{left:58%;top:51%;transform:translateX(-50%)}
+.crt-terminal .room .hotspot.defenseHatch{left:27%;top:50%;transform:translateX(-50%)}
+.crt-terminal .room .hotspot.returnHatch{right:4%;top:15%}
+.crt-terminal .room .hotspot.hatch-ready{border-color:#d4aa68;color:#ffdd9e;box-shadow:0 0 15px #d4aa6838}
+.crt-terminal .room.room-engineering[data-power="online"] .room-art{filter:brightness(1.17) saturate(1.12)}
+.crt-terminal .room.room-engineering .hotspot.reactor,
+.crt-terminal .room.room-operations .hotspot.comms{bottom:auto}
 @media(max-width:520px){
   .room.room-bay .room-art{background-position:43% center}
   .crt-terminal .room.room-bay .hotspot.engineeringReader{left:15%;top:27%;max-width:119px}
+}
+@media(max-width:720px){
+  .crt-terminal .room.room-operations .room-art{background-position:left center}
+  .crt-terminal .room.room-defense .room-art{background-position:right center}
+  .crt-terminal .room .hotspot.defenseHatch{left:max(27%,173px);top:34%}
 }
