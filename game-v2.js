@@ -139,13 +139,13 @@ function elapsedLabel(ms){
 }
 const missionEndings={
   won:{
-    status:'SHUTTLE CLEAR',title:'YOU ESCAPED DEADBOLT.',body:'Bucket fired the manual launch relay and your shuttle cleared the station.',
-    image:'assets/ending-shuttle-clear.webp',alt:'The UFN shuttle burns away from Deadbolt over the planet’s blue horizon.',
-    frame:'DEPARTURE CONFIRMED',sender:'CENTRAL COMMAND',message:'Deadbolt shuttle, we have your beacon. You’re clear of the station.',retry:'Play again'
+    status:'SHUTTLE CLEAR',title:'YOU ESCAPED UFN DEADBOLT.',body:'Bucket fired the manual launch relay and your shuttle cleared the station.',
+    image:'assets/ending-shuttle-clear.webp',alt:'The UFN shuttle burns away from UFN Deadbolt over the planet’s blue horizon.',
+    frame:'DEPARTURE CONFIRMED',sender:'CENTRAL COMMAND',message:'UFN Deadbolt shuttle, we have your beacon. You’re clear of the station.',retry:'Play again'
   },
   lost:{
-    status:'SIGNAL LOST',title:'DEADBOLT SELF-DESTRUCTED.',body:'The countdown reached zero before your shuttle could launch.',
-    image:'assets/ending-signal-lost.webp',alt:'The derelict Deadbolt station breaks apart in orbit.',
+    status:'SIGNAL LOST',title:'UFN DEADBOLT SELF-DESTRUCTED.',body:'The countdown reached zero before your shuttle could launch.',
+    image:'assets/ending-signal-lost.webp',alt:'The derelict UFN Deadbolt station breaks apart in orbit.',
     frame:'FINAL EXTERIOR FRAME',sender:'EMERGENCY RECORD',message:'Scuttle triggered. Shuttle departure unconfirmed. R-7 “Bucket” uplink lost.',retry:'Retry mission'
   }
 };
@@ -892,7 +892,7 @@ function deployAttackDrone(){
   state.battle.status='active';
   DeadboltAudio.battlefield();
   DeadboltAudio.cue('connect');
-  state.battle.message='UFN Attack Drone launched. Intercept hostile craft before they reach Deadbolt.';
+  state.battle.message='UFN Attack Drone launched. Intercept hostile craft before they reach UFN Deadbolt.';
   lastFlightFrame=0;
   save();
   renderBattle();

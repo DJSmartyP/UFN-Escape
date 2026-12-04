@@ -29,7 +29,7 @@
         <div class="cover-copy">
           <p class="eyebrow gold">MISSION FILE / N-7</p>
           <h1>Operation <em>Deadbolt</em></h1>
-          <p>A 60-minute escape room. You’re locked in a shuttle aboard a derelict UFN security station.</p>
+          <p>A 60-minute escape room. You’re locked in a shuttle aboard UFN Deadbolt, a derelict security station.</p>
           <button type="button" id="openBriefing" class="primary">Open Command transmission</button>
         </div>
         <figure class="cover-monitor" aria-label="Bucket’s camera preview of the Shuttle Bay">
@@ -64,8 +64,8 @@
             <div class="briefing-actions"><button type="button" id="replayBriefing" class="secondary">Replay transmission</button><button type="button" id="revealBriefing" class="secondary" hidden>Show full message</button></div>
           </div>
           <figure class="crt-plot">
-            <figcaption><span>// DEADBOLT SECURITY STATION</span><span>N-7 · FEED ACTIVE</span></figcaption>
-            <svg class="crt-map" viewBox="0 0 640 330" role="img" aria-label="Tactical display of Deadbolt, the docked shuttle, and unidentified contacts">
+            <figcaption><span>// UFN DEADBOLT</span><span>N-7 · FEED ACTIVE</span></figcaption>
+            <svg class="crt-map" viewBox="0 0 640 330" role="img" aria-label="Tactical display of UFN Deadbolt, the docked shuttle, and unidentified contacts">
               <defs>
                 <pattern id="briefingPlotGrid" width="20" height="20" patternUnits="userSpaceOnUse">
                   <path d="M 20 0 H 0 V 20" fill="none" stroke="currentColor" stroke-opacity=".19" stroke-width=".7"/>
@@ -95,7 +95,7 @@
               </g>
               <g fill="currentColor">
                 <circle cx="307" cy="169" r="4"/><circle cx="265" cy="188" r="3"/>
-                <text x="320" y="159">DEADBOLT / N-7</text><text x="54" y="242">SHUTTLE / DOCKED</text>
+                <text x="320" y="159">UFN DEADBOLT / N-7</text><text x="54" y="242">SHUTTLE / DOCKED</text>
                 <text x="482" y="68">UNIDENTIFIED</text><text x="416" y="235">STATION PERIMETER</text>
                 <text x="48" y="72" opacity=".7">LOCAL SECTOR</text>
               </g>
@@ -126,11 +126,11 @@
     </section>
 
     <section id="battle" class="battle screen hidden" aria-label="Defense encounter">
-      <div class="battle-heading"><div><p class="eyebrow gold">UFN SECURITY / LIVE ENGAGEMENT</p><h2>Defend Deadbolt</h2><p>Take remote control of a UFN Attack Drone. Intercept five Ghost waves and keep the marked UFN shuttles clear of your fire.</p></div><div class="battle-clock"><span class="eyebrow">SELF-DESTRUCT</span><strong id="battleTimer">60:00</strong></div></div>
+      <div class="battle-heading"><div><p class="eyebrow gold">UFN SECURITY / LIVE ENGAGEMENT</p><h2>Defend UFN Deadbolt</h2><p>Take remote control of a UFN Attack Drone. Intercept five Ghost waves and keep the marked UFN shuttles clear of your fire.</p></div><div class="battle-clock"><span class="eyebrow">SELF-DESTRUCT</span><strong id="battleTimer">60:00</strong></div></div>
       <div class="battle-hud"><div><span>ATTACK WAVE</span><strong id="battleWave">1 / 5</strong></div><div><span>STATION SHIELDS</span><strong id="battleShields">6 / 6</strong><meter id="shieldMeter" aria-label="Shield strength" min="0" max="6" value="6"></meter></div><div><span>BATTERY ENERGY</span><strong id="battleEnergy">6 / 6</strong><meter id="batteryMeter" aria-label="Battery charge" min="0" max="6" value="6"></meter></div><div><span>SCORE / STREAK</span><strong id="battleKills">0</strong></div></div>
       <div class="battle-layout">
         <div class="attack-viewport">
-          <div class="radar-top"><span>UFN ATTACK DRONE // REMOTE LINK</span><span>DEADBOLT PERIMETER</span></div>
+          <div class="radar-top"><span>UFN ATTACK DRONE // REMOTE LINK</span><span>UFN DEADBOLT PERIMETER</span></div>
           <div class="attack-flight">
             <canvas id="attackCanvas" width="960" height="480" tabindex="0" aria-label="Attack Drone flight area. Steer with arrows or WASD, hold F to fire, and use Shift to dodge."></canvas>
             <div id="attackReady" class="attack-ready">
@@ -152,7 +152,7 @@
               <button type="button" id="mode-battery" data-act="power-mode" data-value="battery" aria-pressed="false">Battery <kbd>3</kbd></button>
             </div><p id="powerHelp" role="status"></p></fieldset>
           </div>
-          <p class="battle-instructions">Hold Space or F to fire. Press Shift to dodge. Cyan diamonds recharge the battery. Green diamonds restore shields. The Attack Drone shares Deadbolt’s shield power.</p>
+          <p class="battle-instructions">Hold Space or F to fire. Press Shift to dodge. Cyan diamonds recharge the battery. Green diamonds restore shields. The Attack Drone shares UFN Deadbolt’s shield power.</p>
         </aside>
       </div>
       <div id="battleResult" class="battle-result hidden" role="status"><h3 id="battleResultTitle"></h3><p id="battleResultBody"></p><button id="battleRetry" class="primary hidden" type="button">Retry defense</button><button id="battleReturn" class="secondary hidden" type="button">Return to station</button></div>
@@ -220,7 +220,7 @@
         </div>
       </div>
     </section>
-    <footer class="footer"><span>UFN // DEADBOLT SECURITY STATION · N-7</span><span>A standalone browser escape room</span></footer>
+    <footer class="footer"><span>UFN DEADBOLT // SECURITY STATION · N-7</span><span>A standalone browser escape room</span></footer>
   </main>
 
   <dialog id="panel" aria-labelledby="panelTitle">
@@ -247,7 +247,7 @@
   <script src="briefing-cues.js?v=crew-take-1" defer></script>
   <script src="deadbolt-briefing.js?v=room-feed-1" defer></script>
   <script src="deadbolt-audio.js?v=station-ambience-1" defer></script>
-  <script src="attack-drone.js?v=launch-1" defer></script>
-  <script src="game-v2.js?v=endings-1" defer></script>
+  <script src="attack-drone.js?v=ufn-name-1" defer></script>
+  <script src="game-v2.js?v=ufn-name-1" defer></script>
 </body>
 </html>

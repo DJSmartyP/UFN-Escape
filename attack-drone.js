@@ -15,7 +15,7 @@ const DeadboltAttack=(()=>{
       wave:0,elapsed:-1.8,time:0,spawnIndex:0,nextId:0,shields:6,energy:6,
       kills:0,score:0,chain:0,cooldown:0,dashCooldown:0,invulnerable:0,
       drone:{x:150,y:height/2},enemies:[],shots:[],bolts:[],drops:[],effects:[],
-      message:'Launch the UFN Attack Drone to defend Deadbolt.'
+      message:'Launch the UFN Attack Drone to defend UFN Deadbolt.'
     };
   }
   function hit(b,damage,message,cue){
