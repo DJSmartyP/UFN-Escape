@@ -200,7 +200,9 @@
   .crt-terminal .inventory{min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:#53734d var(--crt-panel)}
   .crt-terminal .inventory-items{margin-top:6px}
   .crt-terminal .receive-frame{gap:8px;padding:14px 25px}
-  .crt-terminal .receive-grid .command-message p{font-size:13px;line-height:1.48}
+  .crt-terminal .receive-grid{grid-template-columns:minmax(0,1.18fr) minmax(0,.82fr)}
+  .crt-terminal .receive-grid .command-message p{font-size:13px;line-height:1.48;margin-bottom:8px}
+  .crt-terminal .receive-grid .command-message p:last-child{margin-bottom:0}
   .crt-terminal .crt-map{max-height:min(36dvh,395px)}
   .crt-terminal .battle{padding:10px 0;overflow:auto}
   .crt-terminal .battle-heading{margin-bottom:8px}
@@ -216,4 +218,10 @@
   .crt-terminal .side-card h3{font-size:15px}
   .crt-terminal .checklist li{padding:2px 0}
   .crt-terminal .room-heading h2{font-size:21px}
+  .crt-terminal .receive-frame{padding:9px 22px;gap:6px}
+  .crt-terminal .receive-grid{grid-template-columns:minmax(0,1.34fr) minmax(0,.66fr);gap:8px}
+  .crt-terminal .receive-grid .briefing-copy{padding:9px}
+  .crt-terminal .receive-grid .command-message p{font-size:12px;line-height:1.4;margin-bottom:5px}
+  .crt-terminal .receive-grid .terminal-prompt{margin-bottom:7px}
+  .crt-terminal .receive-grid .crt-map{min-height:190px}
 }

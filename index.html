@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="puzzles.css">
   <link rel="stylesheet" href="items.css?v=receiver-1">
   <link rel="stylesheet" href="operations.css?v=room-feed-1">
-  <link rel="stylesheet" href="terminal-shell.css?v=2">
+  <link rel="stylesheet" href="terminal-shell.css?v=3">
 </head>
 <body class="crt-terminal">
   <div class="noise" aria-hidden="true"></div>
@@ -53,10 +53,13 @@
             <h2 id="briefingTitle" tabindex="-1">// Central Command</h2>
             <p class="terminal-prompt">FROM CENTRAL COMMAND / TO SHUTTLE N-7</p>
             <div class="message-surface"><blockquote class="command-message" id="briefingMessage">
-              <p>Deadbolt shuttle, this is Central Command. Your shuttle is still docked. <strong>Teleport is jammed</strong>, and the nearest UFN ship is more than an hour away. That shuttle is your only way out.</p>
-              <p>Deadbolt’s self-destruct is armed. Our readout gives you <strong>sixty minutes</strong>. The launch bay doors are sealed.</p>
-              <p>We're still picking up maintenance drone <strong>R-7</strong>. The dock crew called it <strong>Bucket</strong>. You should be able to reach it from your shuttle terminal.</p>
-              <p>Get clear of Deadbolt. We’ll be listening. Central Command out.</p>
+              <p>Deadbolt shuttle, this is Central Command.</p>
+              <p>Deadbolt was a UFN security station. It screened traffic through the outer cordon until the Navy mothballed it. It was supposed to stay dark. When its emergency beacon came back online, we sent your team to find out why.</p>
+              <p>We’re now reading a self-destruct warning from the station. You have <strong>sixty minutes</strong>. Your orders are to evacuate aboard the shuttle.</p>
+              <p>We can see you’re still docked. The shuttle isn’t responding to launch commands, and the bay doors are sealed. <strong>Teleport is jammed</strong>. The nearest UFN ship is more than an hour away, so nobody can get to you in time.</p>
+              <p>There’s one signal still coming through from inside the station. Maintenance drone <strong>R-7</strong>. The dock crew called it <strong>Bucket</strong>. Your shuttle terminal should still be able to reach it.</p>
+              <p>Get that shuttle out of the bay. We’ll be listening.</p>
+              <p>Central Command out.</p>
             </blockquote></div>
             <div class="briefing-actions"><button type="button" id="replayBriefing" class="secondary">Replay transmission</button><button type="button" id="revealBriefing" class="secondary" hidden>Show full message</button></div>
           </div>
@@ -210,9 +213,9 @@
       <div id="panelBody" class="panel-body"></div>
     </div>
   </dialog>
-  <script src="briefing-cues.js?v=docked-1" defer></script>
+  <script src="briefing-cues.js?v=crew-take-1" defer></script>
   <script src="deadbolt-briefing.js?v=room-feed-1" defer></script>
-  <script src="deadbolt-audio.js?v=docked-1" defer></script>
+  <script src="deadbolt-audio.js?v=crew-take-1" defer></script>
   <script src="attack-drone.js?v=receiver-1" defer></script>
   <script src="game-v2.js?v=room-feed-1" defer></script>
 </body>
