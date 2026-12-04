@@ -58,13 +58,14 @@ const restored = () => checklist.every(([key])=>state[key]);
 function show(screen){
   for(const id of ['intro','briefing','game','battle','ending'])$(id).classList.toggle('hidden',id!==screen);
   $('restartBtn').hidden=screen==='intro'||screen==='briefing';
+  $('topBar').inert=screen==='briefing';
   if(screen!=='briefing')DeadboltBriefing.reveal();
   DeadboltAudio.screen(screen);
 }
 function renderSoundButton(){
   const muted=DeadboltAudio.isMuted();
   const label=muted?'Unmute sound':'Mute sound';
-  for(const button of [$('soundToggle'),$('panelSoundToggle')]){
+  for(const button of [$('soundToggle'),$('panelSoundToggle'),$('briefingSoundToggle')]){
     button.setAttribute('aria-pressed',String(muted));
     button.setAttribute('aria-label',label);
     button.title=label;
@@ -72,6 +73,7 @@ function renderSoundButton(){
   $('soundLabel').textContent=muted?'Muted':'Sound on';
   $('soundIcon').textContent=muted?'◖×':'◖))';
   $('panelSoundToggle').textContent=muted?'◖×':'◖))';
+  $('briefingSoundToggle').textContent=muted?'◖×':'◖))';
   $('replayBriefing').disabled=muted;
   $('replayBriefing').textContent=muted?'Unmute to replay':'Replay transmission';
 }
@@ -757,12 +759,13 @@ $('openBriefing').addEventListener('click',()=>{
   DeadboltBriefing.start(DeadboltAudio.briefing());
 });
 $('replayBriefing').addEventListener('click',()=>DeadboltBriefing.start(DeadboltAudio.briefing()));
-$('revealBriefing').addEventListener('click',()=>DeadboltBriefing.reveal());
+$('revealBriefing').addEventListener('click',()=>DeadboltBriefing.showText());
 function toggleSound(){
   if(DeadboltAudio.toggle(state.battle?.status==='active'))DeadboltBriefing.reveal();
   renderSoundButton();
 }
 $('soundToggle').addEventListener('click',toggleSound);
+$('briefingSoundToggle').addEventListener('click',toggleSound);
 $('panelSoundToggle').addEventListener('click',toggleSound);
 document.addEventListener('pointerdown',()=>{
   DeadboltAudio.unlock();

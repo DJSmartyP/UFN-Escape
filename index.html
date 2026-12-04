@@ -8,16 +8,16 @@
   <title>Operation Deadbolt — Browser Escape Room</title>
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="rooms.css">
-  <link rel="stylesheet" href="battle.css?v=terminal-1">
-  <link rel="stylesheet" href="terminal.css?v=terminal-1">
+  <link rel="stylesheet" href="battle.css?v=receiver-1">
+  <link rel="stylesheet" href="terminal.css?v=receiver-1">
   <link rel="stylesheet" href="puzzles.css">
-  <link rel="stylesheet" href="items.css?v=terminal-1">
-  <link rel="stylesheet" href="operations.css?v=terminal-1">
+  <link rel="stylesheet" href="items.css?v=receiver-1">
+  <link rel="stylesheet" href="operations.css?v=receiver-1">
 </head>
 <body>
   <div class="noise" aria-hidden="true"></div>
   <main class="shell">
-    <header class="topbar">
+    <header class="topbar" id="topBar">
       <div class="brand"><img src="ufn-logo.webp" alt="United Federated Navy emblem"><div><span class="eyebrow">United Federated Navy</span><strong>OPERATION DEADBOLT</strong></div></div>
       <div class="top-actions"><span class="build-tag">INTERACTIVE MISSION // 01</span><button class="sound-toggle" id="soundToggle" type="button" aria-label="Mute sound" aria-pressed="false"><span aria-hidden="true" id="soundIcon">◖))</span> <span id="soundLabel">Sound on</span></button><button class="text-button" id="restartBtn" type="button">Restart mission</button></div>
     </header>
@@ -33,10 +33,15 @@
       <div class="cover-status"><span>SECURE CHANNEL / N-7</span><span>MESSAGE WAITING</span></div>
     </section>
 
-    <section id="briefing" class="terminal-intro screen hidden" aria-labelledby="briefingTitle">
-      <div class="terminal-frame">
-        <div class="terminal-top"><span>RECEIVING // UFN CENTRAL COMMAND</span><span>SECURE CHANNEL // N-7</span><span class="terminal-led" id="briefingStatus">TRANSMISSION RECEIVED</span></div>
-        <div class="briefing-grid">
+    <section id="briefing" class="receive-screen screen hidden" aria-labelledby="briefingTitle">
+      <div class="receive-backdrop" aria-hidden="true"></div>
+      <div class="receive-frame">
+        <div class="receive-top">
+          <div class="receive-id"><img src="ufn-logo.webp" alt=""><div><small>United Federated Navy</small><strong>Secure receiver</strong></div></div>
+          <div class="receive-link"><span>RECEIVING // UFN CENTRAL COMMAND</span><span class="terminal-led" id="briefingStatus">TRANSMISSION RECEIVED</span></div>
+          <button type="button" class="sound-toggle" id="briefingSoundToggle" aria-label="Mute sound" aria-pressed="false">◖))</button>
+        </div>
+        <div class="briefing-grid receive-grid">
           <div class="briefing-copy">
             <p class="terminal-prompt">FROM UFN CENTRAL COMMAND / TO SHUTTLE N-7</p>
             <h2 id="briefingTitle" tabindex="-1">Central Command</h2>
@@ -49,7 +54,12 @@
             <p class="briefing-postscript" id="briefingPostscript"><strong>Terminal notice</strong> · The countdown is held while this briefing is open. Closing it starts the clock.</p>
             <div class="briefing-actions"><button type="button" id="replayBriefing" class="secondary">Replay transmission</button><button type="button" id="revealBriefing" class="secondary" hidden>Show full message</button></div>
           </div>
-          <aside class="briefing-console">
+          <aside class="briefing-console receive-console">
+            <figure class="receive-camera" aria-label="R-7 camera in the shuttle bay">
+              <div class="receive-camera-art"></div><div class="receive-camera-tracking" aria-hidden="true"></div>
+              <figcaption><span>R-7 “BUCKET”</span><span>CAM 01</span></figcaption>
+            </figure>
+            <div class="receive-audio" aria-hidden="true"><span>VOICE CHANNEL</span><div id="briefingSignal" class="receive-signal"></div></div>
             <div class="terminal-log"><span>&gt; STATION SYSTEMS: OFFLINE</span><span>&gt; SHUTTLE DOORS: LOCKED</span><span>&gt; R-7 “BUCKET”: STANDBY</span><span>&gt; SELF-DESTRUCT: 60:00</span></div>
             <form id="loginForm" class="login-form">
               <label for="callsign">OPERATOR CALLSIGN</label>
@@ -58,7 +68,7 @@
             </form>
           </aside>
         </div>
-        <div class="terminal-bottom"><span>UFN // REMOTE OPERATIONS</span><span>END TRANSMISSION</span></div>
+        <div class="receive-bottom"><span>UFN CENTRAL COMMAND</span><span>DESTINATION / SHUTTLE N-7</span></div>
       </div>
     </section>
 
@@ -142,10 +152,10 @@
       <div id="panelBody" class="panel-body"></div>
     </div>
   </dialog>
-  <script src="briefing-cues.js?v=terminal-1" defer></script>
-  <script src="deadbolt-briefing.js?v=terminal-1" defer></script>
-  <script src="deadbolt-audio.js?v=terminal-1" defer></script>
-  <script src="attack-drone.js?v=terminal-1" defer></script>
-  <script src="game-v2.js?v=terminal-1" defer></script>
+  <script src="briefing-cues.js?v=receiver-1" defer></script>
+  <script src="deadbolt-briefing.js?v=receiver-1" defer></script>
+  <script src="deadbolt-audio.js?v=receiver-1" defer></script>
+  <script src="attack-drone.js?v=receiver-1" defer></script>
+  <script src="game-v2.js?v=receiver-1" defer></script>
 </body>
 </html>

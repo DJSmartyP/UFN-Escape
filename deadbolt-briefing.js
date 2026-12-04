@@ -2,15 +2,21 @@
 const DeadboltBriefing=(()=>{
   let animation=0, active=null;
   const id=name=>document.getElementById(name);
-  function reveal(){
-    if(animation){cancelAnimationFrame(animation);animation=0;}
-    if(!active)return;
-    active.track.removeEventListener('ended',reveal);
-    active.track.removeEventListener('error',reveal);
+  function showText(){
+    if(!active?.copy)return;
     active.copy.remove();
+    active.copy=null;
     active.original.classList.remove('typing-source');
     id('briefingPostscript').hidden=false;
     id('revealBriefing').hidden=true;
+  }
+  function reveal(){
+    if(animation){cancelAnimationFrame(animation);animation=0;}
+    if(!active)return;
+    showText();
+    active.track.removeEventListener('ended',reveal);
+    active.track.removeEventListener('error',reveal);
+    for(const bar of active.bars)bar.style.transform='scaleY(.07)';
     id('briefingStatus').textContent='TRANSMISSION RECEIVED';
     active=null;
   }
@@ -28,8 +34,16 @@ const DeadboltBriefing=(()=>{
     if(!active)return;
     const {track,nodes,caret}=active;
     if(track.ended||track.error){reveal();return;}
+    const sample=Math.floor(track.currentTime*24);
+    if(sample!==active.sample){
+      active.sample=sample;
+      active.bars.forEach((bar,i)=>{
+        const history=briefingEnvelope[Math.max(0,sample-(23-i)*2)]||0;
+        bar.style.transform=`scaleY(${Math.max(.07,history/100)})`;
+      });
+    }
     const count=countAt(track.currentTime);
-    if(count!==active.last){
+    if(active.copy&&count!==active.last){
       active.last=count;
       let cursor=null;
       for(const {node,offset,text} of nodes){
@@ -44,6 +58,8 @@ const DeadboltBriefing=(()=>{
   }
   function start(track){
     reveal();
+    const signal=id('briefingSignal');
+    signal.innerHTML='<i></i>'.repeat(24);
     if(!track||window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches)return;
     const original=id('briefingMessage');
     const copy=original.cloneNode(true);
@@ -71,10 +87,10 @@ const DeadboltBriefing=(()=>{
     id('briefingPostscript').hidden=true;
     id('revealBriefing').hidden=false;
     id('briefingStatus').textContent='RECEIVING TRANSMISSION';
-    active={track,original,copy,nodes,caret,last:-1};
+    active={track,original,copy,nodes,caret,last:-1,sample:-1,bars:[...signal.children]};
     track.addEventListener('ended',reveal);
     track.addEventListener('error',reveal);
     frame();
   }
-  return {start,reveal};
+  return {start,reveal,showText};
 })();
