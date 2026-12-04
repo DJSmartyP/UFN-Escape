@@ -1,0 +1,98 @@
+/* Control surfaces and the operator's reference drawer. */
+#panel:has(.evidence-drawer[open]:not([hidden])){width:min(950px,calc(100% - 26px))}
+.panel-workspace{display:grid;align-items:start;min-width:0}
+.evidence-drawer{min-width:0;margin:0 17px 7px;border:1px solid #577684;background:#0a1b28}
+.evidence-drawer summary{padding:11px 13px;color:#d1eced;font-weight:750;cursor:pointer}
+.evidence-drawer[open] summary{border-bottom:1px solid #355466}
+.evidence-tools{padding:12px;display:grid;gap:8px}
+.evidence-tools label{font-size:12px;color:#bcd0d7}
+.evidence-tools select{width:100%;min-height:40px;padding:6px;color:#e4eef2;background:#122c3c;border:1px solid #607d8b;font:inherit}
+.pin-list{display:flex;flex-wrap:wrap;gap:5px}
+.pin-list button,#unpinClue{padding:7px 8px;border:1px solid #567284;background:#143244;color:#e7eff2;text-align:left;font-size:12px}
+.pin-list button[aria-pressed=true]{border-color:#f1c575;color:#ffe1a1;background:#413627}
+.pinned-text{max-height:290px;overflow:auto;overscroll-behavior:contain;padding:0 6px;color:#eef2f5;font-size:14px;line-height:1.55}
+.pinned-text h3{font-size:17px}
+.pinned-text .transcript-source{font-size:11px}
+#unpinClue{justify-self:start}
+@media(min-width:780px){
+  .panel-workspace:has(.evidence-drawer[open]:not([hidden])){grid-template-columns:minmax(0,1.5fr) minmax(260px,1fr)}
+  .evidence-drawer[open]{grid-column:2;grid-row:1;position:sticky;top:8px;margin-top:14px;margin-left:0}
+  .panel-workspace:has(.evidence-drawer[open]:not([hidden])) .panel-body{grid-column:1;grid-row:1}
+}
+@media(max-width:779px){.pinned-text{max-height:180px}.pin-list button,#unpinClue{min-height:36px}}
+.instrument{border:1px solid #6a8490;background:linear-gradient(145deg,#172c38,#071622 78%);box-shadow:inset 0 0 0 3px #070f17,0 8px 18px #0006;padding:13px;margin:12px 0}
+.instrument-label{display:flex;justify-content:space-between;align-items:center;gap:7px;border-bottom:1px solid #627480;padding:0 0 8px;color:#f3d595;font:700 12px/1.4 Consolas,monospace}
+.instrument-label span{color:#a4c2cb;text-align:right;font-size:10px}
+.instrument-actions{display:flex;flex-wrap:wrap;gap:8px}
+.panel-body .instrument-actions button,.panel-body .relay-port{min-height:38px;margin:0;padding:7px 9px;border:1px solid #648292;background:#122f40;color:#eff5f7;font-size:13px}
+.panel-body .instrument-actions button:hover,.panel-body .relay-port:not(:disabled):hover{border-color:#ffd786;background:#224a5e}
+.panel-body .instrument-status{margin:8px 0 11px;color:#b8dadc;font:700 12px/1.4 Consolas,monospace}
+.relay-field{display:grid;grid-template-columns:auto minmax(36px,1fr) auto;gap:3px;align-items:stretch;margin:13px 0;padding:5px;background:#070f18;border:1px solid #445a66}
+.relay-ports{display:grid;grid-template-rows:repeat(5,minmax(38px,1fr));gap:2px}
+.relay-field svg{width:100%;height:100%;min-height:190px;overflow:visible;background:repeating-linear-gradient(0deg,#102130 0 5px,#112635 6px 8px)}
+.relay-field path{fill:none;stroke:var(--wire);stroke-width:4;vector-effect:non-scaling-stroke;filter:drop-shadow(0 1px 1px #000)}
+.relay-console .amber{--wire:#ffbe4c}
+.relay-console .blue{--wire:#56bafd}
+.relay-console .white{--wire:#e0e9f1}
+.relay-console .red{--wire:#ff7874}
+.panel-body .relay-port{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.relay-port i{width:10px;height:10px;flex:none;border-radius:50%;border:2px solid #c1c9c9;background:var(--wire,#12191e);box-shadow:0 0 0 1px #0009}
+.panel-body .relay-port[aria-pressed=true]{outline:2px solid var(--wire);outline-offset:-3px}
+.panel-body .relay-port:disabled{opacity:.65;cursor:default}
+.wheel-dial{touch-action:none;cursor:grab;user-select:none;width:min(100%,285px);margin:12px auto 0;filter:drop-shadow(0 7px 8px #0007)}
+.wheel-dial svg{display:block;width:100%;height:auto}
+.wheel-dial .bezel{fill:#846737;stroke:#ceaf67;stroke-width:3}
+.wheel-dial .signal-ring{fill:#153649;stroke:#e2c589;stroke-width:2}
+.wheel-dial .plain-ring{fill:#091a25;stroke:#6a827f;stroke-width:2}
+.wheel-dial .dial-index{fill:#f4ffff}
+.wheel-dial text{text-anchor:middle;dominant-baseline:central;fill:#e5eceed;font:700 12px Consolas,monospace}
+.wheel-dial .outer{fill:#fff1c4}
+.wheel-dial .inner{fill:#bcebf1}
+.wheel-dial .index{fill:#fff;font-size:16px}
+.wheel-dial .dial-center{fill:#c2d8d8;font-size:11px;letter-spacing:1px}
+.cipher-console .instrument-status{text-align:center}
+.cipher-console .instrument-actions{justify-content:center}
+.cipher-output{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:12px}
+.cipher-output>div{padding:9px;background:#061a28;border:1px solid #496a74;display:grid;gap:4px}
+.cipher-output span{color:#bbd4da;font-size:11px}
+.cipher-output strong{color:#99e8ba;font:700 clamp(15px,3vw,20px) Consolas,monospace;letter-spacing:.12em}
+.battle-hud>div:has(meter){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px}
+.battle-hud meter{width:100%;height:9px;grid-column:1/-1;accent-color:#8addb6}
+.battle-hud #batteryMeter{accent-color:#e7bd68}
+.power-routing{border:1px solid #597482;padding:8px;margin:15px 0;min-width:0}
+.power-routing legend{color:#c1d6dc;font:700 12px Consolas,monospace;padding:0 4px}
+.power-options{display:flex;flex-wrap:wrap;gap:4px}
+.power-options button{background:#122c3c;color:#e6f2f3;border:1px solid #577584;font-size:12px;padding:5px;min-height:35px}
+.power-options button[aria-pressed=true]{color:#ffdfa0;background:#463923;border-color:#e9bf68}
+.power-options kbd{font-size:10px;color:#b6c9cd}
+.battle-controls #powerHelp{font-size:12px;color:#cde6df;margin:6px 0 0}
+.combat-dock #fireBtn{width:100%}
+@media(pointer:coarse){.power-options kbd{display:none}}
+.terminal-copy h1{font-size:clamp(48px,6vw,90px)}
+@media(max-width:480px){.terminal-copy h1{font-size:clamp(37px,10.6vw,52px)}.terminal-copy .login-form>div{flex-wrap:wrap}}
+.wheel-dial text{text-anchor:middle;dominant-baseline:central;font:700 12px Consolas,monospace}
+.wheel-dial text.outer{fill:#fff0bc}
+.wheel-dial text.inner{fill:#b9ece5}
+.wheel-dial text.index{fill:#fff;font-size:15px}
+.wheel-dial text.dial-center{fill:#c9a968;letter-spacing:.09em;font-size:10px}
+.patch-order{display:flex;gap:6px;flex-wrap:wrap;list-style:none;padding:0;margin:11px 0;color:#c1d9de;font:700 12px/1.4 Consolas,monospace}
+.patch-order li{border-left:3px solid var(--wire);background:#233240;padding:4px 7px;text-transform:capitalize}
+@media(max-width:600px){
+  .battle{padding-top:12px}
+  .battle-heading{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+  .battle-heading h2{font-size:clamp(27px,8vw,43px);margin:5px 0 0}
+  .battle-heading p:not(.eyebrow){display:none}
+  .battle-heading .eyebrow{font-size:9px}
+  .battle-heading .battle-clock{display:flex;min-width:90px;padding:5px}
+  .battle-clock strong{font-size:27px}
+  .battle-hud>div{padding:7px}
+  .battle-hud strong{font-size:20px}
+  .battle-live{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+  .battle-live .combat-dock{position:fixed;z-index:6;inset:auto 8px calc(6px + env(safe-area-inset-bottom));padding:6px;background:#0d2331;border:1px solid #668492;box-shadow:0 -8px 22px #061018a8;display:grid;grid-template-columns:1fr auto;align-items:start;gap:6px}
+  .battle-live #fireBtn{margin:10px 0 0;min-height:48px;padding:8px;font-size:13px;grid-column:2;grid-row:1}
+  .battle-live .power-routing{grid-column:1;grid-row:1;margin:0;padding:3px 4px}
+  .battle-live .power-options button{min-height:36px}
+  .battle-live #powerHelp{margin:3px 0 0}
+  .battle-live #fireBtn:disabled{opacity:1;background:#243e49;color:#adbfc7;border-color:#648291}
+  .battle-radar{height:clamp(208px,34dvh,300px)}
+}

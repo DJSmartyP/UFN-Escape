@@ -33,12 +33,15 @@ function blankState(){return {
   badge:false,engineeringOpen:false,lockerUnlocked:false,cell:false,cellInstalled:false,tag:false,strip:false,lens:false,chartRevealed:false,cartridge:false,relayKey:false,overrideKey:false,overrideApplied:false,heldItem:null,
   power:false,coolant:false,life:false,sensors:false,comms:false,relay:false,decoded:false,iff:false,armed:false,defense:false,
   pipes:[...initialPipes],sequence:[],selectedHostiles:[],shuttleCode:false,shuttleStep:0,
-  found:[],hintsUsed:0,hintStage:'',hintLevel:0,battle:null,retries:0,message:'Drone R-7 uplink established. Station systems offline.'
+  found:[],pinned:[],activePin:'',relayPatch:[],relayLead:'',wheelShift:0,
+  hintsUsed:0,hintStage:'',hintLevel:0,battle:null,retries:0,message:'Drone R-7 uplink established. Station systems offline.'
 };}
 let state;
 let latestRecovery='';
 try { state = {...blankState(),...JSON.parse(localStorage.getItem(SAVE_KEY) || '{}')}; } catch {state=blankState();}
 if(!Array.isArray(state.found))state.found=[];
+if(!Array.isArray(state.pinned))state.pinned=[];
+if(!Array.isArray(state.relayPatch))state.relayPatch=[];
 if(!Array.isArray(state.pipes)||state.pipes.length!==9)state.pipes=[...initialPipes];
 if(!Array.isArray(state.sequence))state.sequence=[];
 if(!Array.isArray(state.selectedHostiles))state.selectedHostiles=[];
@@ -60,11 +63,19 @@ function feedback(message,type=''){
   line.className=`feedback ${type}`;
   if(type==='error'&&panel.open)line.scrollIntoView?.({block:'nearest'});
 }
-function setPanel(kicker,title,body){$('panelKicker').textContent=kicker;$('panelTitle').textContent=title;$('panelBody').innerHTML=body;feedback('');if(!panel.open)panel.showModal();$('panelSaved').textContent=latestRecovery;}
+function setPanel(kicker,title,body){
+  $('panelKicker').textContent=kicker;
+  $('panelTitle').textContent=title;
+  $('panelBody').innerHTML=body;
+  feedback('');
+  renderEvidence();
+  if(!panel.open)panel.showModal();
+  $('panelSaved').textContent=latestRecovery;
+}
 function start(){const name=$('callsign').value.trim().slice(0,18)||'UFN-OPERATOR';state=blankState();latestRecovery='';state.operator=name;state.started=true;state.deadline=Date.now()+LIMIT_MS;save();show('game');render();}
 function restart(){if(state.started&&!state.ended&&!confirm('Restart the mission and clear all drone progress?'))return;state=blankState();latestRecovery='';save();if(panel.open)panel.close();show('intro');}
 function finish(win){if(!state.ended){state.ended=win?'won':'lost';save();}if(panel.open)panel.close();show('ending');$('endingKicker').textContent=win?'MISSION COMPLETE // SHUTTLE AWAY':'MISSION FAILED // SCUTTLE COMPLETE';$('endingTitle').textContent=win?'YOU ESCAPED DEADBOLT.':'DEADBOLT SELF-DESTRUCTED.';$('endingBody').textContent=win?'Drone R-7 fired the manual launch relay. Your shuttle cleared the bay before Deadbolt self-destructed.':'The scuttle timer expired while your shuttle was still at the station.';const left=Math.max(0,state.deadline-Date.now());$('endingTime').textContent=win?`${Math.ceil(left/60000)} MIN REMAINING`:'60 MIN ELAPSED';$('endingHints').textContent=`${state.hintsUsed} HINT${state.hintsUsed===1?'':'S'} USED`;}
-function tick(){if(!state.started||state.ended)return;const left=Math.max(0,state.deadline-Date.now());const time=`${String(Math.floor(left/60000)).padStart(2,'0')}:${String(Math.floor(left%60000/1000)).padStart(2,'0')}`;$('timer').textContent=time;$('battleTimer').textContent=time;if(left===0)finish(false);}
+function tick(){if(!state.started||state.ended)return;const left=Math.max(0,state.deadline-Date.now());const time=`${String(Math.floor(Math.ceil(left/1000)/60)).padStart(2,'0')}:${String(Math.ceil(left/1000)%60).padStart(2,'0')}`;$('timer').textContent=time;$('battleTimer').textContent=time;if(left===0)finish(false);}
 
 const itemInfo = {
   badge:{label:'UFN access badge',kind:'cargo',body:'The badge belonged to a station technician. Its portrait is abraded beyond recognition, but the magnetic strip survived the fire. The locker and the engineering hatch carry the same old UFN crest.',usable:true},
@@ -117,12 +128,38 @@ function artifact(key){
   if(!entry)return '';
   const official=entry.type==='manual';
   const mark=official?'<img class="document-emblem" src="ufn-logo.webp" alt="">':'';
-  return `<article class="artifact-card document-original ${entry.type}"><header>${mark}<span>${official?'UNITED FEDERATED NAVY':entry.file}</span>${official?`<strong>${entry.file}</strong>`:''}</header><h3>${entry.title}</h3><div class="artifact-copy">${entry.body}</div><footer>${entry.footer}</footer></article>`;
+  return `<article class="artifact-card document-original ${entry.type}"><header>${mark}<span>${official?'UNITED FEDERATED NAVY':entry.file}</span>${official?`<strong>${entry.file}</strong>`:''}</header><h3>${entry.title}</h3><div class="artifact-copy">${entry.body}</div><footer>${entry.footer}</footer></article>${pinButton(key)}`;
 }
 function transcript(key){
   const entry=artifacts[key];
   if(!entry)return '';
   return `<article class="evidence-transcript"><p class="transcript-source">${entry.file}</p><h3>${entry.title}</h3>${entry.body}<p class="transcript-source">${entry.footer}</p></article>`;
+}
+function pinButton(key){
+  if(!artifacts[key]||!state.found.includes(key)||itemUsed(key))return '';
+  return `<button class="small-action clue-pin" type="button" data-act="pin-clue" data-value="${key}">${state.pinned.includes(key)?'Show pinned clue':'Pin this clue'}</button>`;
+}
+function renderEvidence(){
+  const evidence=state.found.filter(key=>artifacts[key]&&!itemUsed(key));
+  const pinned=state.pinned.filter(key=>evidence.includes(key));
+  const selected=pinned.includes(state.activePin)?state.activePin:pinned.at(-1);
+  state.activePin=selected||'';
+  $('unpinClue').hidden=!selected;
+  $('pinnedText').innerHTML=selected?transcript(selected):'<p>Pin a recovered clue to keep its transcript next to the controls.</p>';
+  const available=evidence.filter(key=>!pinned.includes(key));
+  $('evidenceDrawer').hidden=!evidence.length;
+  $('pinCount').textContent=pinned.length?`(${pinned.length})`:'';
+  $('pinPicker').innerHTML='<option value="">Choose a recovered clue</option>'+available.map(key=>`<option value="${key}">${itemLabel(key)}</option>`).join('');
+  $('pinPicker').disabled=!available.length;
+  $('pinList').innerHTML=pinned.map(key=>`<button type="button" data-act="view-pin" data-value="${key}" aria-pressed="${key===selected}">${itemLabel(key)}</button>`).join('');
+}
+function pinClue(key){
+  if(!artifacts[key]||!state.found.includes(key)||itemUsed(key))return;
+  if(!state.pinned.includes(key))state.pinned.push(key);
+  state.activePin=key;
+  save();
+  renderEvidence();
+  $('evidenceDrawer').open=true;
 }
 function record(...keys){
   const added=[...new Set(keys)].filter(key=>itemInfo[key]&&!state.found.includes(key));
@@ -145,26 +182,40 @@ function itemImage(key){
   const marks=key==='chart'?'<span class="sector-mark north">N 2</span><span class="sector-mark east">E 7</span><span class="sector-mark south">S 4</span><span class="sector-mark west">W 9</span>':'';
   return file?`<figure class="inspection-art"><img src="assets/items/${file}" alt="${itemLabel(key)} close-up">${marks}<figcaption>DRONE R-7 / MAGNIFIED OBJECT FEED</figcaption></figure>`:'';
 }
-function itemUsed(key){return key==='cell'&&state.cellInstalled||key==='lens'&&state.chartRevealed||key==='overrideKey'&&state.overrideApplied;}
+const finalUse={
+  badge:()=>state.lockerUnlocked&&state.engineeringOpen,
+  cell:()=>state.cellInstalled, tag:()=>state.strip, lens:()=>state.chartRevealed,
+  cartridge:()=>state.relayKey, overrideKey:()=>state.overrideApplied,
+  habLog:()=>state.life, schematic:()=>state.power,
+  strip:()=>state.power&&state.comms&&state.relay,
+  sweep:()=>state.sensors, chart:()=>state.sensors, beacon:()=>state.comms,
+  relayKey:()=>state.relay, packet:()=>state.decoded, cipherWheel:()=>state.decoded,
+  decodedPacket:()=>state.iff, iffManual:()=>state.armed, hostileProfiles:()=>state.armed,
+  cradlePlate:()=>state.shuttleCode, launchProtocol:()=>state.shuttleCode,
+  powerSeal:()=>state.shuttleCode, lifeSeal:()=>state.shuttleCode,
+  sensorSeal:()=>state.shuttleCode, commsSeal:()=>state.shuttleCode
+};
+function itemUsed(key){return Boolean(finalUse[key]?.());}
 function itemThumb(key){
   const file=key==='tag'?`service-tag-${state.strip?'open':'sealed'}.png`:key==='cartridge'?`cartridge-${state.relayKey?'open':'sealed'}.png`:key==='chart'?'chart-revealed.png':null;
   return file?`<img class="item-thumb" src="assets/items/${file}" alt="">`:'';
 }
 function renderInventory(){
   const kinds=['cargo','clue'];
+  const visible=state.found.filter(key=>!itemUsed(key));
   $('gripperStatus').textContent=state.heldItem?'Gripper loaded: '+itemLabel(state.heldItem)+'. Select a room object.':'Gripper empty';
   const cursor=state.heldItem||'inspect';
   $('room').dataset.cursor=cursor;
   $('objectButtons').dataset.cursor=cursor;
   $('nextRoom').dataset.cursor=state.room==='bay'&&!state.engineeringOpen?cursor:'';
   $('savedNotice').textContent=latestRecovery;
-  $('inventory').innerHTML=state.found.length?kinds.map(kind=>{
-    const items=state.found.filter(key=>itemInfo[key]?.kind===kind);if(!items.length)return'';
+  $('inventory').innerHTML=visible.length?kinds.map(kind=>{
+    const items=visible.filter(key=>itemInfo[key]?.kind===kind);if(!items.length)return'';
     return `<div class="inventory-group"><strong>${kind==='cargo'?'CARGO':'EVIDENCE LOG'}</strong>${items.map(key=>`<button class="${state.heldItem===key?'held':''} ${itemUsed(key)?'spent':''}" type="button" data-item="${key}">${itemThumb(key)}<span>${itemLabel(key)}${state.heldItem===key?' · IN GRIPPER':''}</span></button>`).join('')}</div>`;
-  }).join(''):'<span class="empty">No cargo or clues recovered</span>';
+  }).join(''):'<span class="empty">No active cargo or clues</span>';
 }
 function examineItem(key,recovered=[]){
-  const item=itemInfo[key];if(!item||!state.found.includes(key))return;
+  const item=itemInfo[key];if(!item||!state.found.includes(key)||(itemUsed(key)&&!recovered.length))return;
   const opened=key==='tag'&&state.strip||key==='cartridge'&&state.relayKey;
   const action=item.action&&!opened?`<button data-act="${item.action}">${item.actionLabel}</button>`:'';
   const used=itemUsed(key);
@@ -172,7 +223,7 @@ function examineItem(key,recovered=[]){
   const body=key==='tag'&&state.strip?'The laminate has been peeled back. A maintenance strip was found inside and copied to the evidence log.':key==='cartridge'&&state.relayKey?'The casing is open. A brass relay key and folded intercepted packet were recovered and logged.':key==='lens'&&state.chartRevealed?'The polarising lens is fitted to the drone camera. It exposed the sector chart markings.':key==='cell'&&state.cellInstalled?'The cell is installed at the engineering power junction.':key==='overrideKey'&&state.overrideApplied?'The key is inserted in the shuttle cradle.':item.body;
   const evidence=item.kind==='clue';
   const contents=evidence?transcript(key)||`<p>${body}</p>`:`${itemImage(key)}${transcript(key)||`<p>${body}</p>`}`;
-  setPanel(evidence?'EVIDENCE LOG / TRANSCRIPT':'DRONE CARGO / EXAMINE',itemLabel(key),`${contents}${recovered.map(artifact).join('')}${action}${use}${use?'<p class="gripper-help">Load the item, then select an object in the room to try it there. The drone keeps holding it if it does not fit.</p>':''}`);
+  setPanel(evidence?'EVIDENCE LOG / TRANSCRIPT':'DRONE CARGO / EXAMINE',itemLabel(key),`${contents}${pinButton(key)}${recovered.map(artifact).join('')}${action}${use}${use?'<p class="gripper-help">Load the item, then select an object in the room to try it there. The drone keeps holding it if it does not fit.</p>':''}`);
 }
 
 function render(){if(!state.started||state.ended)return;tick();const index=Math.max(0,rooms.findIndex(room=>room.id===state.room&&roomAvailable(room)));const current=rooms[index];state.room=current.id;$('roomDeck').textContent=current.deck;$('roomName').textContent=current.name;$('roomDescription').textContent=current.description;$('roomIndex').textContent=`${String(index+1).padStart(2,'0')} / ${String(rooms.length).padStart(2,'0')}`;$('room').className=`room room-${current.id}`;$('room').setAttribute('aria-label',current.name);$('roomArt').style.backgroundImage=`url("${current.art}")`;$('prevRoom').disabled=index===0;$('prevRoom').setAttribute('aria-label',index===0?'No previous room':`Go to ${rooms[index-1].name}`);renderRoute(index);$('hotspots').innerHTML=current.objects.map(key=>`<button class="hotspot ${key} ${state[key]?'complete':''} ${key==='defense'&&state.armed&&!state.defense?'alert':''}" data-object="${key}" type="button"><span class="hotspot-icon" aria-hidden="true">${icons[key]}</span><span>${names[key]}</span></button>`).join('');$('objectButtons').innerHTML=current.objects.map(key=>`<button type="button" data-object="${key}">${names[key]}</button>`).join('');$('stationStatus').textContent=restored()?'RESTORED':state.power?'PARTIAL POWER':'OFFLINE';$('threatStatus').textContent=state.defense?'REPELLED':state.battle?.status==='active'?'ENGAGED':state.sensors?'GHOST CONTACTS':'UNKNOWN';$('operatorName').textContent=state.operator;$('eventLine').textContent=state.message;$('objectiveText').textContent=restored()?state.overrideApplied?'Assemble the release code from the four system seals and launch manually.':'Return to the shuttle bay and fit the mechanical override key to the shuttle cradle.':state.armed?'Run the defense encounter to protect the shuttle corridor.':state.sensors?'Ghost contacts inbound. Verify their identities and arm the defense grid.':'Search station records and restore the drone-accessible systems.';$('checklist').innerHTML=checklist.map(([key,label])=>`<li class="${state[key]?'done':''}">${label}</li>`).join('');renderInventory();}
@@ -253,6 +304,122 @@ function openObject(key){
   else if(state.heldItem)feedback(itemMismatch(key),'error');
 }
 const done='<span class="status-chip">SYSTEM ONLINE</span>';
+const relayLeads=['amber','blue','white','red'];
+const relayJacks=['A','B','C','D','E'];
+const relayAnswer=['E','C','A','D'];
+const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const intercept='JKRVWV';
+function relayConsole(){
+  const usedLeads=state.relayPatch.map(link=>link.lead);
+  const usedJacks=state.relayPatch.map(link=>link.jack);
+  const ports=(values,side,used)=>values.map(value=>{
+    const lead=side==='lead';
+    const label=lead?value[0].toUpperCase()+value.slice(1)+' lead':'Jack '+value;
+    const selected=lead&&value===state.relayLead;
+    return `<button type="button" class="relay-port ${lead?value:''}" data-act="relay-${side}" data-value="${value}" ${lead?`aria-pressed="${selected}"`:''} ${used.includes(value)?'disabled':''}><i aria-hidden="true"></i>${label}</button>`;
+  }).join('');
+  const paths=state.relayPatch.map(({lead,jack})=>{
+    const from=10+relayLeads.indexOf(lead)*20;
+    const to=10+relayJacks.indexOf(jack)*20;
+    return `<path class="${lead}" d="M 0 ${from} C 43 ${from},57 ${to},100 ${to}"/>`;
+  }).join('');
+  const order=state.relayPatch.map(({lead,jack},index)=>`<li class="${lead}">${index+1}. ${lead} → ${jack}</li>`).join('');
+  return `<div class="instrument relay-console"><div class="instrument-label">PACKET ROUTER <span>${state.relayPatch.length} / 4 PATCHED</span></div>
+    <div class="relay-field"><div class="relay-ports">${ports(relayLeads,'lead',usedLeads)}</div><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${paths}</svg><div class="relay-ports">${ports(relayJacks,'jack',usedJacks)}</div></div>
+    <p class="instrument-status" role="status">${state.relayLead?`${state.relayLead.toUpperCase()} selected. Choose a jack.`:'Select a loose lead, then a jack.'}</p>
+    <ol class="patch-order" aria-label="Patch order">${order}</ol>
+    <div class="instrument-actions"><button type="button" data-act="relay-undo" ${!state.relayPatch.length&&!state.relayLead?'disabled':''}>Undo</button><button type="button" data-act="relay-test" ${state.relayPatch.length!==4?'disabled':''}>Send test packet</button></div></div>`;
+}
+function updateRelay(action,value){
+  const controls=$('relayControls');
+  controls.innerHTML=relayConsole();
+  const next=action==='relay-lead'&&state.relayLead?'[data-act="relay-jack"]:enabled'
+    :state.relayPatch.length===4?'[data-act="relay-test"]'
+    :action==='relay-jack'?'[data-act="relay-lead"]:enabled'
+    :`[data-act="${action}"][data-value="${value}"]:enabled`;
+  controls.querySelector(next)?.focus();
+}
+function handleRelay(action,value){
+  if(action==='relay-lead'&&relayLeads.includes(value)&&!state.relayPatch.some(link=>link.lead===value)){
+    state.relayLead=state.relayLead===value?'':value;
+  }else if(action==='relay-jack'&&relayJacks.includes(value)&&!state.relayPatch.some(link=>link.jack===value)){
+    if(!state.relayLead){feedback('Select a loose lead before choosing a jack.','error');return;}
+    state.relayPatch.push({lead:state.relayLead,jack:value});
+    state.relayLead='';
+  }else if(action==='relay-undo'){
+    if(state.relayLead)state.relayLead='';
+    else state.relayPatch.pop();
+  }else if(action==='relay-test'&&state.relayPatch.length===4){
+    const order=state.relayPatch.every(({lead},i)=>lead===relayLeads[i]);
+    if(!order){feedback('The router rejected the lead order. Check the cold-start note and undo the connections you need to change.','error');return;}
+    if(!state.relayPatch.every(({jack},i)=>jack===relayAnswer[i])){feedback('The lead order passed, but one or more jacks failed continuity. Check the contact key.','error');return;}
+    state.relay=true;
+    updateAfter('relay','The encrypted packet reached the decoder.');
+    return;
+  }else return;
+  save();
+  feedback('');
+  updateRelay(action,value);
+}
+function decodedPreview(){
+  return Array.from(intercept,letter=>alphabet[(alphabet.indexOf(letter)-state.wheelShift+26)%26]).join('');
+}
+function dialMarkup(){
+  let rings='';
+  for(let i=0;i<26;i++){
+    const angle=i*Math.PI*2/26;
+    for(const [radius,letter,ring] of [[99,alphabet[(i+state.wheelShift)%26],'outer'],[76,alphabet[i],'inner']]){
+      rings+=`<text class="${ring} ${i===0?'index':''}" x="${120+Math.sin(angle)*radius}" y="${120-Math.cos(angle)*radius}">${letter}</text>`;
+    }
+  }
+  return `<svg viewBox="0 0 240 240" aria-hidden="true"><circle class="bezel" cx="120" cy="120" r="116"/><circle class="signal-ring" cx="120" cy="120" r="89"/><circle class="plain-ring" cx="120" cy="120" r="63"/><path class="dial-index" d="M 120 4 L 114 12 L 126 12 Z"/>${rings}<text class="dial-center" x="120" y="116">SIGNAL</text><text class="dial-center" x="120" y="132">TO PLAIN</text></svg>`;
+}
+function wheelConsole(decoder){
+  return `<div class="instrument cipher-console"><div class="instrument-label">SIGNAL RINGS <span>OUTER: SIGNAL / INNER: PLAIN</span></div>
+    <div id="wheelDial" class="wheel-dial">${dialMarkup()}</div>
+    <p id="wheelAlignment" class="instrument-status" role="status">Plain A aligns with signal ${alphabet[state.wheelShift]}.</p>
+    <div class="instrument-actions"><button type="button" data-act="turn-wheel" data-value="-1">← Turn left</button><button type="button" data-act="turn-wheel" data-value="1">Turn right →</button></div>
+    ${decoder?`<div class="cipher-output"><div><span>Intercept</span><strong>${intercept}</strong></div><div><span>Decoded preview</span><strong id="wheelPreview" aria-live="polite">${decodedPreview()}</strong></div></div>`:''}</div>`;
+}
+function turnWheel(step){
+  if(state.room!=='operations'||state.decoded||![1,-1].includes(step))return;
+  state.wheelShift=(state.wheelShift+step+26)%26;
+  save();
+  $('wheelDial').innerHTML=dialMarkup();
+  $('wheelAlignment').textContent=`Plain A aligns with signal ${alphabet[state.wheelShift]}.`;
+  const preview=$('wheelPreview');
+  if(preview)preview.textContent=decodedPreview();
+  feedback('');
+}
+let wheelDrag=null;
+function dialAngle(event,dial){
+  const {left,top,width,height}=dial.getBoundingClientRect();
+  return Math.atan2(event.clientY-top-height/2,event.clientX-left-width/2);
+}
+panel.addEventListener('pointerdown',event=>{
+  const dial=event.target.closest('#wheelDial');
+  if(!dial||state.decoded||event.button!==0)return;
+  wheelDrag={pointer:event.pointerId,angle:dialAngle(event,dial),remainder:0};
+  dial.setPointerCapture(event.pointerId);
+});
+panel.addEventListener('pointermove',event=>{
+  if(wheelDrag?.pointer!==event.pointerId)return;
+  const dial=$('wheelDial');
+  if(!dial)return;
+  const angle=dialAngle(event,dial);
+  const delta=angle-wheelDrag.angle;
+  wheelDrag.angle=angle;
+  wheelDrag.remainder+=Math.atan2(Math.sin(delta),Math.cos(delta));
+  const click=Math.PI*2/26;
+  while(Math.abs(wheelDrag.remainder)>=click){
+    const direction=Math.sign(wheelDrag.remainder);
+    turnWheel(-direction);
+    wheelDrag.remainder-=direction*click;
+  }
+});
+for(const event of ['pointerup','pointercancel','lostpointercapture']){
+  panel.addEventListener(event,()=>{wheelDrag=null;});
+}
 function mechanismFigure(kind,stage,description){
   const shuttleStages={'locked':'shuttle-locked','key-waiting':'shuttle-locked','key-inserted':'shuttle-keyed','authorized':'shuttle-keyed','clamps-free':'shuttle-clamps-free','tunnel-open':'shuttle-tunnel-open'};
   const file=kind==='shuttle'?shuttleStages[stage]:`${kind}-${stage}`;
@@ -271,9 +438,9 @@ const views={
   sensors:()=>state.sensors?`${done}<p>The dish found four approaching transponder headers. Its acceptance receipt is in the evidence log.</p>${artifact('sensorSeal')}<div class="readout">CONTACTS: UFN-12 / UFN-34 / C-20 / UFN-31</div>`:!state.power?'<p>The sensor dish is unpowered.</p>':'<p>The dish waits for three sector digits. The last clear sweep and the damaged chart came from different parts of the station.</p><form data-form="sensors"><label for="sensorCode">Three-digit alignment</label><input id="sensorCode" inputmode="numeric" pattern="[0-9]{3}" maxlength="3" required><button type="submit">Align dish</button></form>',
   beacon:()=>artifact('beacon'),
   comms:()=>state.comms?`${done}<p>The array is speaking again. It printed a receipt and ejected a cracked signal cartridge.</p>${artifact('commsSeal')}`:!state.power||!state.sensors?'<p>The array needs power and sensor alignment before it can find the old relay channel.</p>':'<p>The tuner is waiting on a three-digit channel. The faceplate remembers yesterday’s setting; Jory’s cold-start note remembers what changed.</p><form data-form="comms"><label for="commsCode">Three-digit channel</label><input id="commsCode" inputmode="numeric" pattern="[0-9]{3}" maxlength="3" required><button type="submit">Retune array</button></form>',
-  relay:()=>state.relay?`${done}<p>The packet reached the decoder. Its recovered data strip is in the evidence log.</p>${artifact('packet')}`:!state.comms?'<p>The packet router is inactive until communications are restored.</p>':!state.relayKey?'<p>The router cannot read its route without the missing contact key. The cracked cartridge might still hold it.</p>':`<p>The packet needs four node entries. The cold-start crew remembered the order of the coloured leads; the cartridge key remembers where each one goes.</p><div class="sequence">${state.sequence.map(x=>`<span>${x}</span>`).join('')||'<span>—</span>'}</div>${['A','B','C','D','E'].map(x=>`<button class="small-action" data-act="relay-node" data-value="${x}">${x}</button>`).join('')}<button class="small-action" data-act="clear-sequence">Clear</button>`,
-  decoder:()=>state.decoded?`${done}<p>The printer has stopped chattering. The recovered warning is in the evidence log.</p>${artifact('decodedPacket')}`:!state.relay?'<p>The decoder has no packet yet. Route the recovered signal through the station first.</p>':'<p>The payload is encrypted. The packet and the physical wheel survived separately.</p><form data-form="decoder"><label for="decodeCode">Decoded six-letter word</label><input id="decodeCode" maxlength="6" autocomplete="off" required><button type="submit">Decode packet</button></form>',
-  cipherWheel:()=>`<figure class="inspection-art"><img src="assets/mechanisms/cipher-wheel.png" alt="Engraved brass cipher wheel with movable outer and inner rings"><figcaption>DRONE R-7 / CIPHER WHEEL</figcaption></figure>${artifact('cipherWheel')}`,
+  relay:()=>state.relay?`${done}<p>Continuity verified. The decoder has the intercepted signal.</p>${artifact('packet')}`:!state.comms?'<p>The packet router is inactive until communications are restored.</p>':!state.relayKey?'<p>The router is missing its contact key. Check the cracked cartridge.</p>':`<p>Patch the four leads in cold-start order. Select a lead, then its lettered jack. The contact key records which jack each lead needs.</p><div id="relayControls">${relayConsole()}</div>`,
+  decoder:()=>state.decoded?`${done}<p>The printer has stopped chattering. The recovered warning is in the evidence log.</p>${artifact('decodedPacket')}`:!state.relay?'<p>The decoder has no packet yet. Route the recovered signal through the station first.</p>':`<p>Set the rings using the wheel’s surviving alignment marks. Drag the ring or use the turn buttons, then send the preview to the decoder.</p>${wheelConsole(true)}<button class="primary" type="button" data-act="commit-wheel">Decode packet</button>`,
+  cipherWheel:()=>`${artifact('cipherWheel')}${state.decoded?'':wheelConsole(false)}<figure class="inspection-art"><img src="assets/mechanisms/cipher-wheel.png" alt="Engraved brass cipher wheel mounted at the decoder"><figcaption>DRONE R-7 / CIPHER WHEEL</figcaption></figure>`,
   sweep:()=>artifact('sweep'),
   iffManual:()=>artifact('iffManual'),
   iff:()=>state.iff?`${done}<p>The accepted contacts have been separated from the copied headers.</p>${artifact('hostileProfiles')}`:!state.sensors||!state.decoded?'<p>Contact verification needs sensor tracks and the decoded warning.</p>':`<p>Four callsigns answer the dish. Select the headers whose handshake fails the recognition test.</p>${contacts.map(c=>`<div class="contact"><span>${c.name}<small> Bearing ${c.bearing}° · Handshake ${c.handshake}</small></span><button type="button" class="small-action ${state.selectedHostiles.includes(c.name)?'selected':''}" data-act="toggle-hostile" data-value="${c.name}">${state.selectedHostiles.includes(c.name)?'Marked':'Mark hostile'}</button></div>`).join('')}<button data-act="verify-iff">Verify selected contacts</button>`,
@@ -285,6 +452,15 @@ const contacts=[{name:'UFN-12',bearing:45,handshake:'4-3-7'},{name:'UFN-34',bear
 function updateAfter(key,message){if(message)status(message);save();render();if(key)openObject(key);}
 function act(name,value,index){
   if(state.ended)return;
+  if(name==='pin-clue'){pinClue(value);return;}
+  if(name==='view-pin'&&state.pinned.includes(value)){
+    state.activePin=value;
+    save();
+    renderEvidence();
+    $('pinList').querySelector('[aria-pressed="true"]')?.focus();
+    return;
+  }
+  if(name==='power-mode'){setBattlePower(value);return;}
   if(name==='enter-engineering'&&state.room==='bay'&&state.engineeringOpen){moveRoom(1);return;}
   if(name==='equip-item'&&itemInfo[value]?.usable&&state.found.includes(value)){
     if(itemUsed(value))return;
@@ -298,7 +474,9 @@ function act(name,value,index){
   if(name==='breaker'&&state.cellInstalled&&state.strip&&!state.power){const answer=['C','A','B','D'];state.sequence.push(value);if(state.sequence[state.sequence.length-1]!==answer[state.sequence.length-1]){state.sequence=[];save();openObject('reactor');feedback('Cold-start breakers reset. Recheck the colour order and schematic.','error');return;}if(state.sequence.length===answer.length){state.sequence=[];state.power=true;record('powerSeal');updateAfter('reactor','Main power restored. Operations Hub access granted.');return;}save();openObject('reactor');return;}
   if(name==='rotate-pipe'&&state.power&&!state.coolant){const tile=Number(index);if(Number.isInteger(tile)&&tile>=0&&tile<9){state.pipes[tile]=(state.pipes[tile]+1)%4;save();openObject('coolant');}return;}
   if(name==='test-pipes'&&state.power&&!state.coolant){if(coolantConnected()){state.coolant=true;updateAfter('coolant','Coolant flow restored through the central filter.');feedback('Coolant flow stable.','success');}else feedback('Flow does not reach OUT through the central filter. Rotate the pipe pieces.','error');return;}
-  if(name==='relay-node'&&state.relayKey&&state.comms&&!state.relay){const answer=['E','C','A','D'];state.sequence.push(value);if(state.sequence[state.sequence.length-1]!==answer[state.sequence.length-1]){state.sequence=[];save();openObject('relay');feedback('Packet route rejected. Compare both colour records.','error');return;}if(state.sequence.length===answer.length){state.sequence=[];state.relay=true;updateAfter('relay','The encrypted packet reached the decoder.');return;}save();openObject('relay');return;}
+  if(name.startsWith('relay-')&&state.room==='operations'&&state.relayKey&&state.comms&&!state.relay){handleRelay(name,value);return;}
+  if(name==='turn-wheel'&&state.room==='operations'&&!state.decoded&&['-1','1'].includes(value)){turnWheel(Number(value));return;}
+  if(name==='commit-wheel'&&state.room==='operations'&&state.relay&&!state.decoded){solve('decoder',decodedPreview());return;}
   if(name==='toggle-hostile'&&state.sensors&&state.decoded&&!state.iff){const at=state.selectedHostiles.indexOf(value);if(at>=0)state.selectedHostiles.splice(at,1);else state.selectedHostiles.push(value);save();openObject('iff');return;}
   if(name==='verify-iff'&&state.sensors&&state.decoded&&!state.iff){const selected=[...state.selectedHostiles].sort().join(',');if(selected==='UFN-31,UFN-34'){state.iff=true;record('hostileProfiles');updateAfter('iff','Two spoofed Ghost contacts isolated. Friendly tracks protected.');feedback('IFF verification complete.','success');}else feedback('The selected handshakes do not match the spoofed contacts.','error');return;}
   if(name==='start-battle'&&state.armed&&!state.defense){startBattle();return;}
@@ -313,7 +491,7 @@ function solve(kind,value){
   if(kind==='life'&&state.coolant&&!state.life){const parts=entered.split(',').map(Number);if(parts.length===3&&parts.every(n=>Number.isInteger(n)&&n>=0&&n<=9)){const [intake,scrub,vent]=parts;const output=[16+2*intake-scrub,12+intake+vent,93+2*scrub+vent];if(output.join(',')==='21,18,101'){state.life=true;record('lifeSeal');updateAfter('life','Life support restored. Air acceptance receipt filed.');feedback('Atmosphere stable.','success');return;}feedback(`Readings: oxygen ${output[0]}, temperature ${output[1]}, pressure ${output[2]}. Compare the habitation log.`, 'error');return;}}
   if(kind==='sensors'&&state.power&&state.chartRevealed&&!state.sensors&&entered==='927'){state.sensors=true;record('sensorSeal');updateAfter('sensors','Sensors online. Four contacts detected. Scan acceptance receipt filed.');feedback('Sensor alignment accepted.','success');return;}
   if(kind==='comms'&&state.power&&state.sensors&&!state.comms&&entered==='284'){state.comms=true;state.cartridge=true;record('commsSeal','cartridge');updateAfter('comms','Communications restored. Damaged cartridge and signal receipt recovered.');feedback('Relay channel locked.','success');return;}
-  if(kind==='decoder'&&state.relay&&!state.decoded&&entered==='GHOSTS'){state.decoded=true;record('decodedPacket');updateAfter('decoder','Warning decoded. Defense Gallery access granted.');feedback('Intercept decrypted.','success');return;}
+  if(kind==='decoder'&&state.relay&&!state.decoded&&state.wheelShift===3&&entered===decodedPreview()){state.decoded=true;record('decodedPacket');updateAfter('decoder','Warning decoded. Defense Gallery access granted.');feedback('Intercept decrypted.','success');return;}
   if(kind==='defense'&&state.iff&&state.life&&!state.armed&&entered==='3431'){state.armed=true;updateAfter('defense','Defense grid armed. Ghost craft entering range.');feedback('Authorization accepted. Prepare to fight.','success');return;}
   if(kind==='shuttle'&&restored()&&state.overrideApplied&&!state.shuttleCode&&entered==='4297'){state.shuttleCode=true;updateAfter('shuttle','Shuttle release code accepted.');feedback('Release authorized.','success');return;}
   const rejection={
@@ -341,7 +519,7 @@ const hintSteps=[
   ['comms',['The beacon plate gives the old channel; a cargo clue gives the adjustment.','279 plus 5 is channel 284.']],
   ['relayKey',['The signal cartridge can be taken apart.','Examine the damaged cartridge in drone cargo and disassemble it.']],
   ['relay',['The packet route uses the same four colours as the maintenance strip.','Amber, blue, white, red maps through the relay key to E, C, A, D.']],
-  ['decoded',['Examine the intercepted packet and the cipher wheel.','Shift JKRVWV back three letters to read GHOSTS.']],
+  ['decoded',['Examine the intercepted packet and the cipher wheel.','Turn the outer ring until its D is above the inner A, then decode the preview.']],
   ['iff',['The manual says genuine checksums equal the first two digits added together.','UFN-34 and UFN-31 have invalid handshakes. Mark those two.']],
   ['armed',['The defense code uses hostile suffixes in ascending bearing order.','UFN-34 is at 120°, UFN-31 at 300°. Enter 3431.']],
   ['defense',['The armed grid needs a drone operator at the battery.','Start the attack game. Select Ghost contacts and fire; prioritise raiders and bombers.']],
@@ -350,37 +528,64 @@ const hintSteps=[
 ];
 function hint(){const [stage,lines]=hintSteps.find(([key])=>!state[key])||hintSteps.at(-1);if(state.hintStage!==stage){state.hintStage=stage;state.hintLevel=0;}const line=lines[Math.min(state.hintLevel,lines.length-1)];state.hintLevel++;state.hintsUsed++;$('hintText').textContent=line;save();}
 
-function freshBattle(){return {status:'active',wave:0,elapsed:0,spawnIndex:0,enemies:[],shields:6,energy:6,kills:0,selected:null,lastTick:Date.now(),nextShotAt:0,nextId:0,message:'Ghost contacts entering the approach corridor.'};}
-function startBattle(){if(!state.armed||state.defense||state.ended)return;if(panel.open)panel.close();state.battle=freshBattle();save();show('battle');renderBattle();}
+const battlePower={
+  shields:{recharge:.25,repair:.5,help:'Repairs shields after 2 seconds without a hit. Battery charges slowly.'},
+  balanced:{recharge:.68,repair:.16,help:'Steady battery recharge and slow shield repair after 2 seconds without a hit.'},
+  battery:{recharge:1.45,repair:0,help:'Fast battery recharge. Shields hold their current strength.'}
+};
+function setBattlePower(value){
+  const battle=state.battle;
+  if(!battle||battle.status!=='active'||!Object.hasOwn(battlePower,value))return;
+  battle.powerMode=value;
+  save();
+  renderBattle();
+}
+function freshBattle(){return {powerMode:'balanced',timeSinceImpact:0,status:'active',wave:0,elapsed:0,spawnIndex:0,enemies:[],shields:6,energy:6,kills:0,selected:null,lastTick:Date.now(),nextShotAt:0,nextId:0,message:'Ghost contacts entering the approach corridor.'};}
+function startBattle(){if(!state.armed||state.defense||state.ended)return;if(panel.open)panel.close();state.battle=freshBattle();save();show('battle');$('battle').scrollIntoView?.({block:'start'});renderBattle();}
 function retryBattle(){if(state.battle?.status!=='failed'||state.ended)return;state.retries++;state.deadline-=2*60*1000;if(state.deadline<=Date.now()){finish(false);return;}startBattle();}
-function returnFromBattle(){if(!state.battle||state.battle.status==='active')return;state.room='defense';show('game');render();}
+function returnFromBattle(){if(!state.battle||state.battle.status==='active')return;state.room='defense';show('game');$('game').scrollIntoView?.({block:'start'});render();}
 function battleTick(){const battle=state.battle;if(!battle||battle.status!=='active'||state.ended)return;const now=Date.now();if(document.hidden){battle.lastTick=now;return;}const seconds=Math.min(.35,Math.max(0,(now-battle.lastTick)/1000));battle.lastTick=now;if(seconds>0)advanceBattle(seconds);renderBattle();}
 let lastBattleSave=0;
 function advanceBattle(seconds){
   const b=state.battle;if(!b||b.status!=='active')return;
-  b.elapsed+=seconds;b.energy=Math.min(6,b.energy+seconds*.68);
+  b.elapsed+=seconds;
+  b.timeSinceImpact=(b.timeSinceImpact??0)+seconds;
+  const mode=battlePower[b.powerMode]||battlePower.balanced;
+  b.energy=Math.min(6,b.energy+seconds*mode.recharge);
+  if(b.timeSinceImpact>=2)b.shields=Math.min(6,b.shields+seconds*mode.repair);
   const plan=enemyWaves[b.wave];
   while(b.spawnIndex<plan.length&&plan[b.spawnIndex].at<=b.elapsed){const spec=plan[b.spawnIndex++],stats=enemyStats[spec.type];b.enemies.push({id:++b.nextId,lane:spec.lane,type:spec.type,hp:stats.hp,progress:0});b.message=`Ghost ${spec.type} detected in lane ${spec.lane+1}.`;}
   for(const enemy of b.enemies)enemy.progress+=enemyStats[enemy.type].speed*seconds;
   const impacts=b.enemies.filter(enemy=>enemy.progress>=1);
-  for(const enemy of impacts){b.shields-=enemyStats[enemy.type].damage;b.message=enemy.type==='decoy'?'A UFN craft crossed safely. Hold fire on contacts marked UFN.':`A ${enemy.type} struck the station. Shields at ${Math.max(0,b.shields)}.`;if(b.selected===enemy.id)b.selected=null;}
+  for(const enemy of impacts){b.shields-=enemyStats[enemy.type].damage;if(enemyStats[enemy.type].damage)b.timeSinceImpact=0;b.message=enemy.type==='decoy'?'A UFN craft crossed safely. Hold fire on contacts marked UFN.':`A ${enemy.type} struck the station. Shields at ${Math.max(0,b.shields).toFixed(1)}.`;if(b.selected===enemy.id)b.selected=null;}
   b.enemies=b.enemies.filter(enemy=>enemy.progress<1);
   if(b.shields<=0){b.status='failed';b.message='The defense perimeter failed. Retry costs two mission minutes.';status('Ghost assault breached the station. Defense retry required.');save();return;}
   if(b.spawnIndex===plan.length&&b.enemies.length===0){if(b.wave===enemyWaves.length-1){b.status='won';state.defense=true;state.overrideKey=true;record('overrideKey');b.message='Ghost attack repelled. Mechanical shuttle override key recovered.';status('Ghost assault repelled. Shuttle override key ejected into drone cargo.');save();}else{b.wave++;b.elapsed=0;b.spawnIndex=0;b.selected=null;b.message=`Wave ${b.wave+1} approaching. Recharge the battery.`;save();}}
   if(Date.now()-lastBattleSave>1000){save();lastBattleSave=Date.now();}
 }
 function selectEnemy(id){const b=state.battle;if(!b||b.status!=='active')return;if(b.enemies.some(enemy=>enemy.id===id)){b.selected=id;renderBattle();}}
-function fire(){const b=state.battle;if(!b||b.status!=='active')return;const enemy=b.enemies.find(item=>item.id===b.selected);if(!enemy){b.message='Select a Ghost contact on the radar first.';renderBattle();return;}if(b.energy<1){b.message='Battery recharging. Wait for one energy unit.';renderBattle();return;}if(Date.now()<b.nextShotAt){b.message='Battery cooling. Fire again in a moment.';renderBattle();return;}b.energy-=1;b.nextShotAt=Date.now()+500;enemy.hp--;if(enemy.hp<=0){b.enemies=b.enemies.filter(item=>item.id!==enemy.id);b.selected=null;if(enemy.type==='decoy'){b.shields-=2;b.message='Friendly UFN craft hit! Station shields lose two points.';if(b.shields<=0){b.status='failed';status('Friendly fire and Ghost damage breached the defense perimeter.');}}else{b.kills++;b.message=`Ghost ${enemy.type} destroyed. ${b.kills} contact${b.kills===1?'':'s'} stopped.`;}}else b.message=`Hit confirmed. Ghost ${enemy.type} has ${enemy.hp} armour remaining.`;save();renderBattle();}
+function fire(){const b=state.battle;if(!b||b.status!=='active')return;const enemy=b.enemies.find(item=>item.id===b.selected);if(!enemy){b.message='Select a Ghost contact on the radar first.';renderBattle();return;}if(b.energy<1){b.message='Battery recharging. Wait for one energy unit.';renderBattle();return;}if(Date.now()<b.nextShotAt){b.message='Battery cooling. Fire again in a moment.';renderBattle();return;}b.energy-=1;b.nextShotAt=Date.now()+500;enemy.hp--;if(enemy.hp<=0){b.enemies=b.enemies.filter(item=>item.id!==enemy.id);b.selected=null;if(enemy.type==='decoy'){b.shields-=2;b.timeSinceImpact=0;b.message='Friendly UFN craft hit! Station shields lose two points.';if(b.shields<=0){b.status='failed';status('Friendly fire and Ghost damage breached the defense perimeter.');}}else{b.kills++;b.message=`Ghost ${enemy.type} destroyed. ${b.kills} contact${b.kills===1?'':'s'} stopped.`;}}else b.message=`Hit confirmed. Ghost ${enemy.type} has ${enemy.hp} armour remaining.`;save();renderBattle();}
 function renderBattle(){
   const b=state.battle;if(!b)return;
+  $('battle').classList.toggle('battle-live',b.status==='active');
   $('battleWave').textContent=`${Math.min(b.wave+1,enemyWaves.length)} / ${enemyWaves.length}`;
-  $('battleShields').textContent=`${Math.max(0,b.shields)} / 6`;
+  $('battleShields').textContent=`${Math.max(0,b.shields).toFixed(1)} / 6`;
   $('battleEnergy').textContent=`${Math.floor(b.energy)} / 6`;
   $('battleKills').textContent=String(b.kills);
   const target=b.enemies.find(enemy=>enemy.id===b.selected);
   $('selectedContact').textContent=target?`${target.type==='decoy'?'FRIENDLY':target.type.toUpperCase()} / LANE ${target.lane+1}`:'Select a contact';
   $('battleLog').textContent=b.message;
   $('fireBtn').disabled=b.status!=='active'||!target||b.energy<1;
+  const powerMode=b.powerMode||'balanced';
+  if($('powerHelp').textContent!==battlePower[powerMode].help)$('powerHelp').textContent=battlePower[powerMode].help;
+  for(const mode of Object.keys(battlePower)){
+    const control=$('mode-'+mode);
+    const pressed=String(powerMode===mode);
+    if(control.getAttribute?.('aria-pressed')!==pressed)control.setAttribute('aria-pressed',pressed);
+    control.disabled=b.status!=='active';
+  }
+  $('shieldMeter').value=Math.max(0,b.shields);
+  $('batteryMeter').value=b.energy;
   const radar=$('battleRadar');
   const signature=b.enemies.map(enemy=>enemy.id).join(',');
   if(radar.dataset.signature!==signature){
@@ -395,9 +600,18 @@ function renderBattle(){
 
 document.addEventListener('click',event=>{const item=event.target.closest('[data-item]');if(item){examineItem(item.dataset.item);return;}const object=event.target.closest('[data-object]');if(object){openObject(object.dataset.object);return;}const action=event.target.closest('[data-act]');if(action){act(action.dataset.act,action.dataset.value,action.dataset.index);return;}const enemy=event.target.closest('[data-enemy]');if(enemy)selectEnemy(Number(enemy.dataset.enemy));});
 panel.addEventListener('submit',event=>{const form=event.target.closest('[data-form]');if(!form)return;event.preventDefault();const kind=form.dataset.form;if(kind==='life'){const values=['intake','scrub','vent'].map(name=>form.querySelector(`[name="${name}"]`).value.trim());solve(kind,values.join(','));}else solve(kind,form.querySelector('input').value);});
+$('pinPicker').addEventListener('change',event=>pinClue(event.target.value));
+$('unpinClue').addEventListener('click',()=>{
+  const active=state.activePin;
+  state.pinned=state.pinned.filter(key=>key!==active);
+  state.activePin=state.pinned.filter(key=>!itemUsed(key)).at(-1)||'';
+  save();
+  renderEvidence();
+  if(!state.activePin)$('pinPicker').focus();
+});
 $('loginForm').addEventListener('submit',event=>{event.preventDefault();start();});
 $('restartBtn').addEventListener('click',restart);$('endingRestart').addEventListener('click',restart);$('closePanel').addEventListener('click',()=>panel.close());$('hintBtn').addEventListener('click',hint);
 $('prevRoom').addEventListener('click',()=>moveRoom(-1));$('nextRoom').addEventListener('click',()=>moveRoom(1));$('fireBtn').addEventListener('click',fire);$('battleRetry').addEventListener('click',retryBattle);$('battleReturn').addEventListener('click',returnFromBattle);
-document.addEventListener('keydown',event=>{if(panel.open||event.altKey||event.ctrlKey||event.metaKey)return;if(state.battle?.status==='active'){if(event.key===' '||event.key.toLowerCase()==='f'){event.preventDefault();fire();}return;}if(event.key==='ArrowLeft')moveRoom(-1);if(event.key==='ArrowRight')moveRoom(1);});
+document.addEventListener('keydown',event=>{if(panel.open||event.altKey||event.ctrlKey||event.metaKey)return;if(state.battle?.status==='active'){const powerKey={1:'shields',2:'balanced',3:'battery'}[event.key];if(powerKey){event.preventDefault();setBattlePower(powerKey);return;}if((event.key===' '&&event.target?.tagName!=='BUTTON')||event.key.toLowerCase()==='f'){event.preventDefault();fire();}return;}if(event.key==='ArrowLeft')moveRoom(-1);if(event.key==='ArrowRight')moveRoom(1);});
 if(state.ended)finish(state.ended==='won');else if(state.started){if(state.battle?.status==='active'){state.battle.lastTick=Date.now();show('battle');renderBattle();}else{show('game');render();}}else show('intro');
 setInterval(()=>{tick();battleTick();},180);

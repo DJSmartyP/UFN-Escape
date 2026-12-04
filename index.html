@@ -5,33 +5,38 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#071321">
   <meta name="description" content="A 60-minute UFN browser escape room. Operate a maintenance drone and launch your shuttle before a derelict UFN security station self-destructs.">
-  <title>UFN Deadbolt — Browser Escape Room</title>
+  <title>Operation Deadbolt — Browser Escape Room</title>
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="rooms.css">
-  <link rel="stylesheet" href="battle.css?v=deadbolt-1">
-  <link rel="stylesheet" href="terminal.css?v=deadbolt-1">
+  <link rel="stylesheet" href="battle.css?v=operations-1">
+  <link rel="stylesheet" href="terminal.css?v=operations-1">
   <link rel="stylesheet" href="puzzles.css">
-  <link rel="stylesheet" href="items.css?v=deadbolt-1">
+  <link rel="stylesheet" href="items.css?v=operations-1">
+  <link rel="stylesheet" href="operations.css?v=operations-1">
 </head>
 <body>
   <div class="noise" aria-hidden="true"></div>
   <main class="shell">
     <header class="topbar">
-      <div class="brand"><img src="ufn-logo.webp" alt="United Federated Navy emblem"><div><span class="eyebrow">United Federated Navy</span><strong>UFN DEADBOLT</strong></div></div>
+      <div class="brand"><img src="ufn-logo.webp" alt="United Federated Navy emblem"><div><span class="eyebrow">United Federated Navy</span><strong>OPERATION DEADBOLT</strong></div></div>
       <div class="top-actions"><span class="build-tag">INTERACTIVE MISSION // 01</span><button class="text-button" id="restartBtn" type="button">Restart mission</button></div>
     </header>
 
     <section id="intro" class="terminal-intro screen">
-      <div class="terminal-frame"><div class="terminal-top"><span>UFN REMOTE OPERATIONS NETWORK</span><span>SECURE TERMINAL // N-7</span><span class="terminal-led">UPLINK AVAILABLE</span></div>
-        <div class="terminal-main"><div class="terminal-copy"><div class="terminal-prompt">&gt; INCIDENT FILE 047 / DEADBOLT SECURITY STATION (N-7)</div><h1>UFN<br><em>DEADBOLT</em></h1><p class="terminal-lede">Deadbolt was a UFN security station that screened traffic through the outer cordon. The fleet mothballed it years ago. When its emergency beacon came back online, your crew docked to recover the security recorder.</p><div class="terminal-log"><span>&gt; STATION SYSTEMS: OFFLINE</span><span>&gt; SHUTTLE DOORS: LOCKED</span><span>&gt; MAINTENANCE DRONE R-7: STANDBY</span><span>&gt; SELF-DESTRUCT: 60:00</span></div><p class="terminal-brief">The station woke in lockdown. A power surge jammed your shuttle doors and killed the automatic launch controls. You’re already aboard, trapped in the cradle, and the station’s independent scuttle timer is running. You have <strong>60 minutes</strong>. Take control of maintenance drone R-7, restore the launch systems, and launch your own shuttle from the bay’s manual controls.</p><form id="loginForm" class="login-form"><label for="callsign">OPERATOR CALLSIGN</label><div><input id="callsign" name="callsign" maxlength="18" value="UFN-OPERATOR" autocomplete="nickname" required><button class="primary" type="submit">Connect to drone</button></div><small>Local mission session · Your progress saves in this browser</small></form></div>
+      <div class="terminal-frame"><div class="terminal-top"><span>RECEIVING // UFN CENTRAL COMMAND</span><span>SECURE CHANNEL // N-7</span><span class="terminal-led">TRANSMISSION RECEIVED</span></div>
+        <div class="terminal-main"><div class="terminal-copy"><div class="terminal-prompt">&gt; FROM UFN CENTRAL COMMAND / TO SHUTTLE N-7</div><h1>OPERATION<br><em>DEADBOLT</em></h1><p class="terminal-lede">Deadbolt was a UFN security station that screened traffic through the outer cordon. The fleet mothballed it years ago. When its emergency beacon came back online, your crew docked to recover the security recorder.</p><div class="terminal-log"><span>&gt; STATION SYSTEMS: OFFLINE</span><span>&gt; SHUTTLE DOORS: LOCKED</span><span>&gt; MAINTENANCE DRONE R-7: STANDBY</span><span>&gt; SELF-DESTRUCT: 60:00</span></div><p class="terminal-brief">The station woke in lockdown. A power surge jammed your shuttle doors and killed the automatic launch controls. You’re already aboard, trapped in the cradle, and the station’s independent scuttle sequence is armed. Central Command has held the countdown for this transmission. Once the channel closes, you have <strong>60 minutes</strong>. Use your shuttle terminal to take control of maintenance drone R-7. Restore the launch systems and fire the bay’s manual launch relay.</p><form id="loginForm" class="login-form"><label for="callsign">OPERATOR CALLSIGN</label><div><input id="callsign" name="callsign" maxlength="18" value="UFN-OPERATOR" autocomplete="nickname"><button class="primary" type="submit">Close briefing &amp; begin mission</button></div><small>The countdown starts when you close this briefing. Progress saves in this browser.</small></form></div>
         <div class="drone-monitor" aria-label="Drone camera preview of derelict station"><div class="drone-image"></div><div class="monitor-scan"></div><div class="monitor-crosshair" aria-hidden="true">＋</div><span class="monitor-top">CAM 01 / DRONE R-7</span><span class="monitor-bottom">FEED STANDBY · REMOTE MANIPULATOR READY</span></div></div>
-        <div class="terminal-bottom"><span>UFN // REMOTE MAINTENANCE DIVISION</span><span>AUTHORISATION REQUIRED TO ESTABLISH LINK</span></div></div>
+        <div class="terminal-bottom"><span>UFN // REMOTE MAINTENANCE DIVISION</span><span>END TRANSMISSION // CENTRAL COMMAND</span></div></div>
     </section>
 
     <section id="battle" class="battle screen hidden" aria-label="Defense encounter">
       <div class="battle-heading"><div><p class="eyebrow gold">UFN SECURITY / LIVE ENGAGEMENT</p><h2>Defend Deadbolt</h2><p>Ghost craft are crossing the station's approach corridor. Select a Ghost contact, then fire. Preserve the station shields through five waves. Spare navy and gold craft marked UFN.</p></div><div class="battle-clock"><span class="eyebrow">SELF-DESTRUCT</span><strong id="battleTimer">60:00</strong></div></div>
-      <div class="battle-hud"><div><span>ATTACK WAVE</span><strong id="battleWave">1 / 5</strong></div><div><span>STATION SHIELDS</span><strong id="battleShields">6 / 6</strong></div><div><span>BATTERY ENERGY</span><strong id="battleEnergy">6 / 6</strong></div><div><span>CONTACTS STOPPED</span><strong id="battleKills">0</strong></div></div>
-      <div class="battle-layout"><div class="radar-wrap"><div class="radar-top"><span>TACTICAL RADAR // DEPARTURE CORRIDOR</span><span>GHOST CONTACTS INBOUND</span></div><div id="battleRadar" class="battle-radar" aria-label="Select hostile contacts"></div><div class="radar-bottom"><span>APPROACH VECTOR</span><span>STATION PERIMETER</span></div></div><aside class="battle-controls"><span class="eyebrow gold">DEFENSE BATTERY</span><h3 id="selectedContact">Select a contact</h3><p id="battleLog" role="status">Target a Ghost craft and fire before it reaches the perimeter.</p><button id="fireBtn" class="primary battle-fire" type="button">Fire battery</button><p class="battle-instructions">Tap a green and black Ghost craft to target it. Scouts take one hit. Raiders and bombers take more. Spare craft marked UFN. Energy recharges during the attack.</p></aside></div>
+      <div class="battle-hud"><div><span>ATTACK WAVE</span><strong id="battleWave">1 / 5</strong></div><div><span>STATION SHIELDS</span><strong id="battleShields">6 / 6</strong><meter id="shieldMeter" aria-label="Shield strength" min="0" max="6" value="6"></meter></div><div><span>BATTERY ENERGY</span><strong id="battleEnergy">6 / 6</strong><meter id="batteryMeter" aria-label="Battery charge" min="0" max="6" value="6"></meter></div><div><span>CONTACTS STOPPED</span><strong id="battleKills">0</strong></div></div>
+      <div class="battle-layout"><div class="radar-wrap"><div class="radar-top"><span>TACTICAL RADAR // DEPARTURE CORRIDOR</span><span>GHOST CONTACTS INBOUND</span></div><div id="battleRadar" class="battle-radar" aria-label="Select hostile contacts"></div><div class="radar-bottom"><span>APPROACH VECTOR</span><span>STATION PERIMETER</span></div></div><aside class="battle-controls"><span class="eyebrow gold">DEFENSE BATTERY</span><h3 id="selectedContact">Select a contact</h3><p id="battleLog" role="status">Target a Ghost craft and fire before it reaches the perimeter.</p><div class="combat-dock"><button id="fireBtn" class="primary battle-fire" type="button">Fire battery</button><fieldset class="power-routing"><legend>Route reactor power</legend><div class="power-options">
+          <button type="button" id="mode-shields" data-act="power-mode" data-value="shields" aria-pressed="false">Shields <kbd>1</kbd></button>
+          <button type="button" id="mode-balanced" data-act="power-mode" data-value="balanced" aria-pressed="true">Balanced <kbd>2</kbd></button>
+          <button type="button" id="mode-battery" data-act="power-mode" data-value="battery" aria-pressed="false">Battery <kbd>3</kbd></button>
+        </div><p id="powerHelp" role="status"></p></fieldset></div><p class="battle-instructions">Tap a green and black Ghost craft to target it. Scouts take one hit. Raiders and bombers take more. Spare craft marked UFN.</p></aside></div>
       <div id="battleResult" class="battle-result hidden" role="status"><h3 id="battleResultTitle"></h3><p id="battleResultBody"></p><button id="battleRetry" class="primary hidden" type="button">Retry defense</button><button id="battleReturn" class="secondary hidden" type="button">Return to station</button></div>
     </section>
 
@@ -67,7 +72,24 @@
     <footer class="footer"><span>UFN // DEADBOLT SECURITY STATION · N-7</span><span>A standalone browser escape room</span></footer>
   </main>
 
-  <dialog id="panel" aria-labelledby="panelTitle"><div class="panel-head"><div><span class="eyebrow gold" id="panelKicker"></span><h2 id="panelTitle"></h2></div><button id="closePanel" class="close" type="button" aria-label="Close panel">×</button></div><p class="saved-notice panel-saved" id="panelSaved" role="status"></p><p id="panelFeedback" class="feedback" role="status"></p><div id="panelBody" class="panel-body"></div></dialog>
-  <script src="game-v2.js?v=deadbolt-1" defer></script>
+  <dialog id="panel" aria-labelledby="panelTitle">
+    <div class="panel-head"><div><span class="eyebrow gold" id="panelKicker"></span><h2 id="panelTitle"></h2></div><button id="closePanel" class="close" type="button" aria-label="Close panel">×</button></div>
+    <p class="saved-notice panel-saved" id="panelSaved" role="status"></p>
+    <p id="panelFeedback" class="feedback" role="status"></p>
+    <div class="panel-workspace">
+      <details id="evidenceDrawer" class="evidence-drawer" hidden>
+        <summary>Pinned clues <span id="pinCount"></span></summary>
+        <div class="evidence-tools">
+          <label for="pinPicker">Pin from evidence log</label>
+          <select id="pinPicker"></select>
+          <div id="pinList" class="pin-list" aria-label="Pinned clues"></div>
+          <div id="pinnedText" class="pinned-text"></div>
+          <button id="unpinClue" type="button" hidden>Unpin this clue</button>
+        </div>
+      </details>
+      <div id="panelBody" class="panel-body"></div>
+    </div>
+  </dialog>
+  <script src="game-v2.js?v=operations-1" defer></script>
 </body>
 </html>
