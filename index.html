@@ -12,8 +12,8 @@
   <link rel="stylesheet" href="terminal.css?v=receiver-1">
   <link rel="stylesheet" href="puzzles.css">
   <link rel="stylesheet" href="items.css?v=receiver-1">
-  <link rel="stylesheet" href="operations.css?v=crt-1">
-  <link rel="stylesheet" href="terminal-shell.css?v=1">
+  <link rel="stylesheet" href="operations.css?v=room-feed-1">
+  <link rel="stylesheet" href="terminal-shell.css?v=2">
 </head>
 <body class="crt-terminal">
   <div class="noise" aria-hidden="true"></div>
@@ -58,7 +58,6 @@
               <p>There’s one other signal coming through. Maintenance drone <strong>R-7</strong>. The dock crew called it <strong>“Bucket”</strong>. It’s the only thing on the station we can still reach.</p>
               <p>Get clear of Deadbolt. We’ll be listening. Central Command out.</p>
             </blockquote></div>
-            <p class="briefing-postscript" id="briefingPostscript"><strong>Terminal notice</strong> · The countdown is held while this briefing is open. Closing it starts the clock.</p>
             <div class="briefing-actions"><button type="button" id="replayBriefing" class="secondary">Replay transmission</button><button type="button" id="revealBriefing" class="secondary" hidden>Show full message</button></div>
           </div>
           <figure class="crt-plot">
@@ -159,13 +158,17 @@
         <div class="main-column">
           <div class="room-heading"><div><p class="eyebrow gold" id="roomDeck">DECK 03 / SHUTTLE BAY</p><h2 id="roomName">Shuttle Bay</h2></div><p id="roomDescription">You are locked inside the shuttle. R-7 has reached the bay.</p></div>
           <div class="camera-console">
-            <div class="camera-bar"><span>R-7 “BUCKET” / CAMERA FEED</span><span class="crt-link">LIVE</span></div>
+            <div class="camera-bar"><span>R-7 “BUCKET” / CAMERA FEED</span><span class="crt-link" id="cameraLink">LIVE</span></div>
             <div class="room room-bay" id="room" aria-label="Shuttle bay">
               <div class="room-art" id="roomArt" aria-hidden="true"></div>
               <div class="room-vignette" aria-hidden="true"></div>
               <div class="camera-overlay" aria-hidden="true"></div>
               <div id="hotspots"></div>
               <span class="room-index" id="roomIndex">01 / 04</span>
+              <div class="camera-transition" id="cameraTransition">
+                <div class="camera-snow" aria-hidden="true"></div>
+                <div class="camera-room-title" role="status"><span id="cameraFeedStatus"></span><strong id="cameraRoomTitle"></strong></div>
+              </div>
             </div>
           </div>
           <nav class="room-navigation" aria-label="Move between station rooms">
@@ -208,9 +211,9 @@
     </div>
   </dialog>
   <script src="briefing-cues.js?v=receiver-1" defer></script>
-  <script src="deadbolt-briefing.js?v=receiver-1" defer></script>
-  <script src="deadbolt-audio.js?v=receiver-1" defer></script>
+  <script src="deadbolt-briefing.js?v=room-feed-1" defer></script>
+  <script src="deadbolt-audio.js?v=room-feed-1" defer></script>
   <script src="attack-drone.js?v=receiver-1" defer></script>
-  <script src="game-v2.js?v=receiver-1" defer></script>
+  <script src="game-v2.js?v=room-feed-1" defer></script>
 </body>
 </html>

@@ -56,6 +56,7 @@ const roomAvailable=room=>!roomGates[room.id]||roomGates[room.id].ready();
 const save = () => localStorage.setItem(SAVE_KEY,JSON.stringify(state));
 const restored = () => checklist.every(([key])=>state[key]);
 function show(screen){
+  if(screen!=='game')resetCameraTransfer();
   for(const id of ['intro','briefing','game','battle','ending'])$(id).classList.toggle('hidden',id!==screen);
   $('restartBtn').hidden=screen==='intro'||screen==='briefing';
   $('topBar').inert=screen==='briefing';
@@ -253,6 +254,7 @@ function render(){if(!state.started||state.ended)return;tick();const index=Math.
 function renderRoute(index){
   const next=rooms[index+1];
   const locked=next&&!roomAvailable(next);
+  if(next&&!locked)prepareCameraArt(next.art);
   $('nextRoom').disabled=!next;
   $('nextRoom').setAttribute('aria-label',locked?'Inspect locked passage: '+roomGates[next.id].title:next?'Go to '+next.name:'No next room');
   $('nextRoomLabel').textContent=locked?'LOCKED':'NEXT';
@@ -261,6 +263,51 @@ function renderRoute(index){
     const current=i===index;
     return '<span class="route-node '+(current?'current':'')+'"'+(current?' aria-current="location"':'')+'>'+room.name+'</span>';
   }).join('');
+}
+const cameraArtReady=new Map();
+let cameraChange=0;
+function resetCameraTransfer(){
+  cameraChange++;
+  $('cameraTransition').dataset.phase='';
+  $('cameraLink').textContent='LIVE';
+  $('cameraFeedStatus').textContent='';
+  $('cameraRoomTitle').textContent='';
+}
+function prepareCameraArt(path){
+  if(typeof Image==='undefined')return Promise.resolve(true);
+  if(!cameraArtReady.has(path)){
+    const image=new Image();
+    const ready=new Promise(resolve=>{
+      image.addEventListener('load',()=>{
+        if(!image.decode){resolve(true);return;}
+        image.decode().then(()=>resolve(true),()=>resolve(true));
+      },{once:true});
+      image.addEventListener('error',()=>{cameraArtReady.delete(path);resolve(false);},{once:true});
+    });
+    cameraArtReady.set(path,ready);
+    image.src=path;
+  }
+  return cameraArtReady.get(path);
+}
+function transferCamera(room){
+  if(typeof Image==='undefined')return;
+  const change=++cameraChange;
+  const transition=$('cameraTransition');
+  transition.dataset.phase='';
+  void transition.offsetWidth;
+  transition.dataset.phase='linking';
+  $('cameraLink').textContent='LINKING';
+  $('cameraFeedStatus').textContent='';
+  $('cameraRoomTitle').textContent='';
+  const delay=window.matchMedia('(prefers-reduced-motion: reduce)').matches?0:170;
+  if(delay)DeadboltAudio.cue('static');
+  Promise.all([prepareCameraArt(room.art),new Promise(resolve=>window.setTimeout(resolve,delay))]).then(([loaded])=>{
+    if(change!==cameraChange||state.room!==room.id||state.ended)return;
+    $('cameraLink').textContent=loaded?'LIVE':'SIGNAL LOST';
+    $('cameraFeedStatus').textContent=loaded?'FEED ONLINE':'FEED UNAVAILABLE';
+    $('cameraRoomTitle').textContent=room.name;
+    transition.dataset.phase='linked';
+  });
 }
 function moveRoom(offset){
   const index=rooms.findIndex(room=>room.id===state.room);
@@ -284,6 +331,7 @@ function moveRoom(offset){
   state.room=next.id;
   state.sequence=[];
   save();
+  transferCamera(next);
   render();
 }
 

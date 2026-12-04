@@ -6,6 +6,7 @@ const DeadboltAudio=(()=>{
   let scene='intro';
   const voices={
     connect:[{from:340,to:540,duration:.12,gain:.13},{from:760,to:910,duration:.13,gain:.11,delay:.10}],
+    static:[{noise:true,frequency:1900,duration:.13,gain:.095}],
     inspect:[{from:510,to:370,duration:.075,gain:.06}],
     grab:[{from:170,to:260,duration:.12,gain:.12},{noise:true,frequency:1800,duration:.075,gain:.06,delay:.04}],
     wheel:[{noise:true,frequency:2100,duration:.032,gain:.052}],

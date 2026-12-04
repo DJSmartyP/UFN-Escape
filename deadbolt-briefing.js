@@ -7,7 +7,6 @@ const DeadboltBriefing=(()=>{
     active.copy.remove();
     active.copy=null;
     active.original.classList.remove('typing-source');
-    id('briefingPostscript').hidden=false;
     id('revealBriefing').hidden=true;
   }
   function reveal(){
@@ -84,7 +83,6 @@ const DeadboltBriefing=(()=>{
     nodes[0].node.before(caret);
     original.after(copy);
     original.classList.add('typing-source');
-    id('briefingPostscript').hidden=true;
     id('revealBriefing').hidden=false;
     id('briefingStatus').textContent='RECEIVING TRANSMISSION';
     active={track,original,copy,nodes,caret,last:-1,sample:-1,bars:[...signal.children]};

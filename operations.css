@@ -152,7 +152,6 @@
 .panel-actions{display:flex;align-items:center;gap:7px;flex:none}
 
 .command-message{margin:0;padding:0 0 0 15px;border-left:2px solid #688c98}
-.briefing-copy .briefing-postscript{padding:9px 10px;background:#102b3a;border-left:2px solid #c7a762;color:#c4dbe2;font-size:13px}
 
 /* Live transmission. The unseen transcript reserves the same layout as the typed copy. */
 .message-surface{position:relative}
@@ -165,7 +164,7 @@
 .typing-copy p:empty{display:none}
 .terminal-caret{color:#8bf1bf;font-weight:900}
 .briefing-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:13px}
-.briefing-copy .briefing-postscript[hidden],.briefing-actions [hidden]{display:none}
+.briefing-actions [hidden]{display:none}
 /* Green phosphor terminal, isolated from the rest of the game interface. */
 body:has(#briefing:not(.hidden)){overflow:hidden}
 .receive-screen{
@@ -216,7 +215,6 @@ body:has(#briefing:not(.hidden)){overflow:hidden}
 .receive-grid .command-message p{font:400 clamp(13px,1.05vw,15px)/1.55 Consolas,monospace;color:var(--crt-ink);margin:0 0 11px}
 .receive-grid .command-message p:last-child{margin-bottom:0}
 .receive-grid .command-message strong{color:var(--crt-bright)}
-.receive-grid .briefing-postscript{font:400 12px/1.5 Consolas,monospace;color:var(--crt-bright);background:#102114;border-color:#85a96e}
 .receive-screen .briefing-actions{gap:6px}
 .receive-screen .terminal-caret{color:var(--crt-bright);animation:crt-caret .9s steps(1,end) infinite}
 .crt-plot{display:grid;grid-template-rows:auto 1fr auto;align-content:start;gap:8px;padding:8px}

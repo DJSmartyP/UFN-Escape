@@ -143,3 +143,77 @@
   .crt-terminal .battle-live .combat-dock{background:var(--crt-panel);border-color:var(--crt-line)}
 }
 @media(prefers-reduced-motion:reduce){.camera-overlay::after{animation:none}}
+/* Bucket changes channels immediately. The location appears when the picture is ready. */
+.camera-transition{position:absolute;inset:0;z-index:12;pointer-events:none}
+.camera-snow{display:none;position:absolute;inset:0;background:#071008}
+.camera-snow::before{
+  content:'';position:absolute;inset:-6%;opacity:.35;
+  background:repeating-linear-gradient(0deg,transparent 0 4px,#82ad7355 4px 5px),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='112'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.77' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation:bucket-static .17s steps(2,end) both;
+}
+.camera-transition[data-phase=linking] .camera-snow{display:block}
+.camera-room-title{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:9px 14px;
+  background:#06150dec;border:1px solid #91c982;color:#dcf9ce;text-align:center;white-space:nowrap;
+  font:700 clamp(14px,2.2vw,24px)/1.2 Consolas,monospace;opacity:0;
+}
+.camera-room-title span{display:block;color:#9fd595;font-size:10px;letter-spacing:.12em;margin-bottom:4px}
+.camera-transition[data-phase=linked] .camera-room-title{animation:bucket-location 1.45s ease-out both}
+@keyframes bucket-static{0%{transform:translateY(-4%);opacity:.45}80%{opacity:.32}100%{transform:translateY(4%);opacity:.13}}
+@keyframes bucket-location{0%,100%{opacity:0}9%,75%{opacity:1}}
+@media(prefers-reduced-motion:reduce){
+  .camera-snow::before{animation:none;opacity:.12}
+  .camera-transition[data-phase=linked] .camera-room-title{animation:bucket-location-quiet 1.45s steps(1,end) both}
+  @keyframes bucket-location-quiet{0%{opacity:1}100%{opacity:0}}
+}
+
+/* Fit the regular desktop layout to the visible browser window. */
+@media (min-width:1051px) and (min-height:620px){
+  .crt-terminal .shell{height:100dvh;min-height:0;display:grid;grid-template-rows:61px minmax(0,1fr) 29px}
+  .crt-terminal .topbar{height:auto}
+  .crt-terminal .footer{padding:7px 0;font-size:9px}
+  .crt-terminal .operation-cover{margin:14px 0;min-height:0}
+  .cover-console{min-height:0}
+  .crt-terminal .cover-copy{padding:clamp(20px,4vw,58px)}
+  .crt-terminal .cover-copy h1{font-size:clamp(36px,5.4vw,78px)}
+  .crt-terminal #game{display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0}
+  .crt-terminal .mission-strip{margin:10px 0 3px}
+  .crt-terminal .mission-strip>div{padding:6px 10px}
+  .crt-terminal .game-grid{padding:9px 0;gap:15px;min-height:0}
+  .crt-terminal .main-column{min-height:0;display:grid;grid-template-rows:auto minmax(150px,1fr) auto auto auto}
+  .crt-terminal .room-heading{margin-bottom:6px}
+  .crt-terminal .camera-console{min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr)}
+  .crt-terminal .camera-console .room{height:auto;min-height:0}
+  .crt-terminal .room-navigation{margin-top:6px}
+  .crt-terminal .nav-arrow{min-height:33px}
+  .crt-terminal .room-footer{padding:5px 2px}
+  .crt-terminal .object-list{padding-top:5px}
+  .crt-terminal .object-list>div{margin-top:4px;gap:5px}
+  .crt-terminal .object-list button{padding:5px 8px;min-height:28px}
+  .crt-terminal .sidebar{min-height:0;display:grid;grid-template-rows:auto auto minmax(100px,1fr) auto;overflow:auto;gap:7px;scrollbar-width:thin;scrollbar-color:#53734d var(--crt-panel)}
+  .crt-terminal .side-card{padding:9px 11px;flex:none}
+  .crt-terminal .side-card h3{font-size:17px;margin:4px 0 3px}
+  .crt-terminal .side-card p{font-size:12px;line-height:1.35}
+  .crt-terminal .checklist ul{margin-top:5px}
+  .crt-terminal .checklist li{padding:3px 0;font-size:12px}
+  .crt-terminal .hint-card p{min-height:0;margin-bottom:4px}
+  .crt-terminal .inventory{min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:#53734d var(--crt-panel)}
+  .crt-terminal .inventory-items{margin-top:6px}
+  .crt-terminal .receive-frame{gap:8px;padding:14px 25px}
+  .crt-terminal .receive-grid .command-message p{font-size:13px;line-height:1.48}
+  .crt-terminal .crt-map{max-height:min(36dvh,395px)}
+  .crt-terminal .battle{padding:10px 0;overflow:auto}
+  .crt-terminal .battle-heading{margin-bottom:8px}
+  .crt-terminal .battle-heading h2{font-size:clamp(30px,4.5vw,64px)}
+  .crt-terminal .battle-hud{margin-bottom:8px}
+  .crt-terminal .battle-hud>div,.crt-terminal .battle-controls{padding:9px 12px}
+  .crt-terminal .attack-viewport{width:min(100%,calc((100dvh - 247px)*2))}
+}
+@media (min-width:1051px) and (min-height:620px) and (max-height:700px){
+  .crt-terminal .shell{grid-template-rows:53px minmax(0,1fr) 23px}
+  .crt-terminal .footer{padding:5px 0}
+  .crt-terminal .side-card{padding:7px 9px}
+  .crt-terminal .side-card h3{font-size:15px}
+  .crt-terminal .checklist li{padding:2px 0}
+  .crt-terminal .room-heading h2{font-size:21px}
+}
