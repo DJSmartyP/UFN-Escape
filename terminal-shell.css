@@ -256,4 +256,5 @@
   .crt-terminal .room.room-operations .room-art{background-position:left center}
   .crt-terminal .room.room-defense .room-art{background-position:right center}
   .crt-terminal .room .hotspot.defenseHatch{left:max(27%,173px);top:34%}
+  .crt-terminal .room.room-operations .hotspot.cipherWheel{top:49%}
 }

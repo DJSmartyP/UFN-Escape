@@ -287,6 +287,7 @@ function renderRoute(index){
 }
 function cameraArt(room){
   if(room.id==='defense'&&state.defense)return 'assets/defense-clear.webp';
+  if(room.id==='operations'&&state.defense&&state.defenseOpen)return 'assets/operations-clear.webp';
   if(room.id==='bay'&&state.shuttleStep===2)return 'assets/shuttle-bay-launch-ready.webp';
   const next=rooms[rooms.indexOf(room)+1];
   const gate=next&&roomGates[next.id];
