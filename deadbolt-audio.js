@@ -2,11 +2,10 @@
 const DeadboltAudio=(()=>{
   const key='deadbolt-muted';
   let muted=localStorage.getItem(key)==='1';
-  let context,master,noiseBuffer,radio,music,ambience;
+  let context,master,noiseBuffer,radio,music,ambience,cameraNoise;
   let scene='intro';
   const voices={
     connect:[{from:340,to:540,duration:.12,gain:.13},{from:760,to:910,duration:.13,gain:.11,delay:.10}],
-    static:[{noise:true,frequency:1900,duration:.13,gain:.095}],
     inspect:[{from:510,to:370,duration:.075,gain:.06}],
     grab:[{from:170,to:260,duration:.12,gain:.12},{noise:true,frequency:1800,duration:.075,gain:.06,delay:.04}],
     wheel:[{noise:true,frequency:2100,duration:.032,gain:.052}],
@@ -70,6 +69,38 @@ const DeadboltAudio=(()=>{
       source.stop(end+.015);
     }
   }
+  function cameraStatic(active){
+    if(cameraNoise){
+      const {source,gain}=cameraNoise;
+      const now=context.currentTime;
+      gain.gain.setValueAtTime(1,now);
+      gain.gain.linearRampToValueAtTime(0,now+.035);
+      source.stop(now+.04);
+      cameraNoise=null;
+    }
+    if(!active||muted||document.hidden||context?.state!=='running')return;
+    const now=context.currentTime;
+    const source=context.createBufferSource();
+    source.buffer=noiseBuffer;
+    source.loop=true;
+    const highpass=context.createBiquadFilter();
+    highpass.type='highpass';
+    highpass.frequency.value=560;
+    const lowpass=context.createBiquadFilter();
+    lowpass.type='lowpass';
+    lowpass.frequency.setValueAtTime(7200,now);
+    lowpass.frequency.exponentialRampToValueAtTime(4300,now+.24);
+    const gain=context.createGain();
+    gain.gain.setValueAtTime(0,now);
+    gain.gain.linearRampToValueAtTime(.27,now+.014);
+    gain.gain.exponentialRampToValueAtTime(.07,now+.18);
+    gain.gain.linearRampToValueAtTime(.13,now+.23);
+    gain.gain.exponentialRampToValueAtTime(.062,now+.42);
+    const release=context.createGain();
+    source.connect(highpass).connect(lowpass).connect(gain).connect(release).connect(master);
+    source.start(now,Math.random()*.75);
+    cameraNoise={source,gain:release};
+  }
   function track(file,volume,loop=false){
     const media=new Audio('assets/audio/'+file);
     media.preload='auto';
@@ -124,6 +155,7 @@ const DeadboltAudio=(()=>{
     if(ambience)ambience.muted=muted;
     if(master)master.gain.setValueAtTime(muted?0:.65,context.currentTime);
     if(muted){
+      cameraStatic(false);
       stop(radio,false);
       stop(music,false);
       stop(ambience,false);
@@ -140,6 +172,7 @@ const DeadboltAudio=(()=>{
   }
   function background(hidden,battleActive){
     if(hidden){
+      cameraStatic(false);
       stop(music,false);
       stop(radio,false);
       stop(ambience,false);
@@ -149,5 +182,5 @@ const DeadboltAudio=(()=>{
       if(scene==='briefing'&&radio&&!radio.ended)radio.play().catch(()=>{});
     }
   }
-  return {unlock,cue,screen,briefing,prepareBattle,prepareMission,battlefield,battleEnded,toggle,background,isMuted:()=>muted};
+  return {unlock,cue,cameraStatic,screen,briefing,prepareBattle,prepareMission,battlefield,battleEnded,toggle,background,isMuted:()=>muted};
 })();

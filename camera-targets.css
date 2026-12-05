@@ -176,10 +176,6 @@
 .inventory-model.loaded .inventory-model-still{visibility:hidden}
 .inventory-model:not(.loaded)+.inventory-model-help{display:none}
 
-.camera-snow::before{animation:camera-static-hold .22s steps(3,end) infinite alternate}
-@keyframes camera-static-hold{from{transform:translate(-2%,-2%);opacity:.27}to{transform:translate(2%,2%);opacity:.35}}
-@media(prefers-reduced-motion:reduce){.camera-snow::before{animation:none;opacity:.20}}
-
 .compact-console .camera-bar{flex-wrap:wrap;gap:4px 12px;padding:6px 9px}
 .camera-location,.compact-console .camera-tools{display:flex;align-items:center;flex-wrap:wrap;gap:5px 9px}
 .camera-location h2{margin:0;color:var(--crt-bright);font:700 clamp(15px,1.6vw,22px)/1.2 var(--crt-mono)}
@@ -187,7 +183,8 @@
 .camera-feed-name{font-size:10px}
 .compact-console #toggleLabels{min-height:30px}
 .mission-tool-buttons{display:flex;flex-wrap:wrap;gap:5px}
-.crt-terminal .mission-tool-buttons .secondary{flex:1 1 auto;justify-content:center;margin:0;padding:5px 7px;min-height:36px;white-space:nowrap;font-size:11px;gap:5px}
+.crt-terminal .mission-tool-buttons .secondary:not(.compact-status-button){display:inline-flex}
+.crt-terminal .mission-tool-buttons .secondary{flex:1 1 auto;align-items:center;justify-content:center;margin:0;padding:5px 7px;min-height:36px;white-space:nowrap;font-size:11px;gap:5px}
 .mission-tools .gripper-status{margin:6px 0 0;font-size:11px;overflow-wrap:anywhere}
 .camera-event{margin:2px 4px;color:var(--crt-dim);font:500 10px/1.45 var(--crt-mono);overflow-wrap:anywhere}
 .compact-console #threatStatus[data-active=false]{color:var(--crt-bright)}

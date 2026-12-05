@@ -1,12 +1,12 @@
 /* Keep the controls in the visible browser viewport, including when its chrome expands. */
-#panel:is([data-view=inventory],[data-view=item]) .panel-head{
+#panel:is([data-view=inventory],[data-view=item],[data-view=hint]) .panel-head{
   align-items:center;gap:8px;padding:10px clamp(10px,2vw,18px);
 }
-#panel:is([data-view=inventory],[data-view=item]) .panel-head>div:first-child{
+#panel:is([data-view=inventory],[data-view=item],[data-view=hint]) .panel-head>div:first-child{
   display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 11px;min-width:0;
 }
-#panel:is([data-view=inventory],[data-view=item]) #panelTitle{order:-1;margin:0;font-size:clamp(17px,2.8vw,23px)}
-#panel:is([data-view=inventory],[data-view=item]) #panelKicker{font-size:9px;letter-spacing:.05em}
+#panel:is([data-view=inventory],[data-view=item],[data-view=hint]) #panelTitle{order:-1;margin:0;font-size:clamp(17px,2.8vw,23px)}
+#panel:is([data-view=inventory],[data-view=item],[data-view=hint]) #panelKicker{font-size:9px;letter-spacing:.05em}
 .library-item-heading{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-bottom:9px}
 .library-item-heading .library-item-title,.crt-terminal .panel-body .item-use-action{margin:0}
 .crt-terminal .panel-body .item-use-action{min-height:36px;padding:6px 10px;background:#b2df9c;border-color:#b2df9c;color:#08130a}
@@ -14,8 +14,8 @@
 #panel .item-scroll-cue{grid-column:2;display:block;width:100%;min-height:28px;padding:4px 8px;border:0;border-top:1px solid var(--crt-line);background:#13271a;color:var(--crt-bright);font:700 11px/1.25 var(--crt-mono);text-align:center}
 #panel .item-scroll-cue[hidden]{display:none}
 @media(max-height:550px){
-  #panel:is([data-view=inventory],[data-view=item]) .panel-head{padding:9px 15px}
-  #panel:is([data-view=inventory],[data-view=item]) .panel-workspace{margin-bottom:9px}
+  #panel:is([data-view=inventory],[data-view=item],[data-view=hint]) .panel-head{padding:9px 15px}
+  #panel:is([data-view=inventory],[data-view=item],[data-view=hint]) .panel-workspace{margin-bottom:9px}
   #panel .inventory-pane,#panel .inventory-pane:not([hidden])~.panel-body{height:clamp(94px,calc(100dvh - 175px),275px)}
 }
 #briefing{overflow:hidden}
@@ -75,9 +75,10 @@
 .crt-terminal .compact-console .camera-console .room{height:auto;min-height:0;aspect-ratio:auto}
 .compact-console .room-navigation{margin-top:4px}
 .compact-console .compact-status-button{display:none}
-.compact-checklist{padding-left:20px}
-.compact-checklist li{margin:6px 0}
-.compact-checklist li.done{color:var(--crt-bright);list-style-type:'✓ '}
+.crt-terminal .status-checklist ul{margin:0}
+.crt-terminal #panel[data-view=status] .panel-body{padding:10px clamp(16px,3vw,26px) 16px}
+.crt-terminal #panel[data-view=status] .panel-head{padding:9px clamp(16px,3vw,26px)}
+.crt-terminal #panel[data-view=status] #panelTitle{font-size:clamp(19px,3vw,26px)}
 
 @media(min-width:760px) and (max-width:849px), (min-width:760px) and (max-height:599px){
   .crt-terminal .compact-console .game-grid{grid-template-columns:minmax(0,1fr) clamp(164px,24vw,230px);grid-template-rows:minmax(0,1fr)}
@@ -109,7 +110,7 @@
     --camera-height:min(100cqh,calc(100cqw / var(--camera-ratio)));
   }
 }
-@media(min-width:760px) and (max-width:900px){
+@media(min-width:760px) and (max-width:1050px), (min-width:760px) and (max-height:545px){
   .crt-terminal .compact-console .mission-tools{padding:6px}
   .compact-console .mission-tool-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
   .crt-terminal .mission-tool-buttons .secondary{padding-inline:3px;gap:4px}
