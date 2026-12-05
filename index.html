@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="items.css?v=receiver-1">
   <link rel="stylesheet" href="operations.css?v=exits-1">
   <link rel="stylesheet" href="terminal-shell.css?v=station-route-1">
-  <link rel="stylesheet" href="camera-targets.css?v=compact-console-1">
+  <link rel="stylesheet" href="camera-targets.css?v=mission-tools-1">
 </head>
 <body class="crt-terminal">
   <div class="noise" aria-hidden="true"></div>
@@ -196,18 +196,20 @@
             <div class="room-route" id="roomRoute" aria-label="Mission progress through station rooms"></div>
             <button id="rightRoom" class="nav-arrow" type="button" disabled aria-label="Right exit"><span id="rightRoomLabel"></span> →</button>
           </nav>
-          <div class="camera-utility">
-            <div class="inventory-deck">
-              <div class="inventory-deck-controls"><button id="openEvidence" class="secondary" type="button" aria-haspopup="dialog" aria-controls="panel">Clues <span id="clueCount" aria-hidden="true">0</span></button><button id="openInventory" class="secondary" type="button" aria-haspopup="dialog" aria-controls="panel">Inventory <span id="inventoryCount" aria-hidden="true">0</span></button><p id="gripperStatus" class="gripper-status">Gripper empty</p></div>
-              <p class="recovery-announcement" id="savedNotice" role="status"></p>
-            </div>
-            <p class="camera-event" id="eventLine">Internal power failure detected.</p>
-          </div>
         </div>
         <aside class="sidebar">
+          <section class="side-card mission-tools" aria-label="Mission tools">
+            <div class="mission-tool-buttons">
+              <button id="openEvidence" class="secondary" type="button" aria-haspopup="dialog" aria-controls="panel">Clues <span id="clueCount" aria-hidden="true">0</span></button>
+              <button id="openInventory" class="secondary" type="button" aria-haspopup="dialog" aria-controls="panel">Inventory <span id="inventoryCount" aria-hidden="true">0</span></button>
+              <button id="hintBtn" class="secondary" type="button" aria-haspopup="dialog" aria-controls="panel">Hints</button>
+            </div>
+            <p id="gripperStatus" class="gripper-status">Gripper empty</p>
+            <p class="recovery-announcement" id="savedNotice" role="status"></p>
+          </section>
           <div class="side-card objective"><h3>Launch your shuttle</h3><p id="objectiveText">Restore station systems to unlock the shuttle cradle.</p></div>
           <div class="side-card checklist"><span class="eyebrow">RESTORATION CHECKLIST</span><ul id="checklist"></ul></div>
-          <div class="side-card hint-card"><p id="hintText" hidden></p><button id="hintBtn" type="button" class="secondary">Reveal a hint</button></div>
+          <p class="camera-event" id="eventLine">Internal power failure detected.</p>
         </aside>
       </div>
     </section>
@@ -278,6 +280,6 @@
   <script src="deadbolt-audio.js?v=briefing-preload-1" defer></script>
   <script src="attack-drone.js?v=ufn-name-1" defer></script>
   <script src="mission-preload.js?v=inventory-models-1" defer></script>
-  <script src="game-v2.js?v=compact-console-1" defer></script>
+  <script src="game-v2.js?v=mission-tools-1" defer></script>
 </body>
 </html>

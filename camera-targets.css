@@ -186,12 +186,10 @@
 .camera-location span,.camera-index{color:var(--crt-dim);font-size:10px;white-space:nowrap}
 .camera-feed-name{font-size:10px}
 .compact-console #toggleLabels{min-height:30px}
-.camera-utility{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:6px 14px;margin-top:5px;padding-top:5px;border-top:1px solid var(--crt-line)}
-.compact-console .inventory-deck{padding:0;border:0}
-.camera-event{margin:0;color:var(--crt-dim);font:500 10px/1.45 var(--crt-mono);text-align:right;overflow-wrap:anywhere}
-.compact-console .hint-card #hintText[hidden]{display:none}
-.compact-console .hint-card button{margin-top:0}
-.crt-terminal .compact-console .hint-card:has(#hintText[hidden]){padding:0;border:0;background:none}
+.mission-tool-buttons{display:flex;flex-wrap:wrap;gap:5px}
+.crt-terminal .mission-tool-buttons .secondary{flex:1 1 auto;justify-content:center;margin:0;padding:5px 7px;min-height:36px;white-space:nowrap;font-size:11px;gap:5px}
+.mission-tools .gripper-status{margin:6px 0 0;font-size:11px;overflow-wrap:anywhere}
+.camera-event{margin:2px 4px;color:var(--crt-dim);font:500 10px/1.45 var(--crt-mono);overflow-wrap:anywhere}
 .compact-console #threatStatus[data-active=false]{color:var(--crt-bright)}
 @media(min-width:850px) and (min-height:600px){
   .crt-terminal .shell:has(.compact-console:not(.hidden)){height:100dvh;min-height:0;display:grid;grid-template-rows:49px minmax(0,1fr)}
@@ -203,7 +201,7 @@
   .compact-console .mission-strip strong:not(.timer){font-size:clamp(10px,1.32vw,17px)}
   .compact-console .mission-strip .timer{font-size:clamp(23px,2.5vw,32px)}
   .crt-terminal .compact-console .game-grid{display:grid;grid-template-columns:minmax(0,1fr) clamp(178px,21vw,273px);grid-template-rows:minmax(0,1fr);padding:7px 0;gap:9px;min-height:0}
-  .crt-terminal .compact-console .main-column{display:grid;min-height:0;grid-template-rows:minmax(160px,1fr) auto auto}
+  .crt-terminal .compact-console .main-column{display:grid;min-height:0;grid-template-rows:minmax(160px,1fr) auto}
   .compact-console .camera-console{min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr)}
   .crt-terminal .compact-console .camera-console .room{height:auto;min-height:0;aspect-ratio:auto}
   .crt-terminal .compact-console .sidebar{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;align-content:start;min-height:0;overflow:auto}
@@ -211,6 +209,5 @@
 }
 @media(max-width:650px){
   .camera-feed-name,.camera-index{display:none}
-  .camera-utility{grid-template-columns:minmax(0,1fr)}
-  .camera-event{text-align:left}
 }
+@media(max-width:849px){.compact-console .sidebar :is(.mission-tools,.camera-event){grid-column:1/-1}}

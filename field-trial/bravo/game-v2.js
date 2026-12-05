@@ -109,7 +109,7 @@ const librarySelection={clue:null,cargo:null};
 function setPanel(kicker,title,body,view='object'){
   if(!panel.open||panel.dataset.view!==view||$('panelTitle').textContent!==title){$('evidenceDrawer').open=false;$('evidencePicker').value='';}
   panel.dataset.view=view;
-  const library=view!=='object';
+  const library=view==='inventory'||view==='item';
   $('inventoryPane').hidden=!library;
   const tab=inventoryKind==='clue'?'clueTab':'cargoTab';
   $('libraryTabs').hidden=!library;
@@ -147,7 +147,7 @@ function openInventory(kind='cargo',focusTab=false){
   }
   $(focusTab?(kind==='clue'?'clueTab':'cargoTab'):'panelTitle').focus?.();
 }
-function start(){const name=$('callsign').value.trim().slice(0,18)||'UFN-OPERATOR';state=blankState();latestRecovery='';clearPickup();$('hintText').hidden=true;state.operator=name;state.started=true;state.startedAt=Date.now();state.deadline=state.startedAt+LIMIT_MS;recordCheckpoints();show('game');DeadboltAudio.cue('connect');render();}
+function start(){const name=$('callsign').value.trim().slice(0,18)||'UFN-OPERATOR';state=blankState();latestRecovery='';clearPickup();state.operator=name;state.started=true;state.startedAt=Date.now();state.deadline=state.startedAt+LIMIT_MS;recordCheckpoints();show('game');DeadboltAudio.cue('connect');render();}
 function restart(){if(state.started&&!state.ended&&!confirm('Restart the mission and clear all drone progress?'))return;state=blankState();latestRecovery='';clearPickup();recordCheckpoints();if(panel.open)panel.close();show('intro');}
 function elapsedLabel(ms){
   const seconds=Math.max(0,Math.floor(ms/1000));
@@ -990,6 +990,7 @@ const contacts=[{name:'UFN-12',bearing:45,handshake:'4-3-7'},{name:'UFN-34',bear
 
 function updateAfter(key,message){if(message)status(message);recordCheckpoints();render();if(key)openObject(key);}
 function act(name,value,index){
+  if(name==='next-hint'&&panel.open&&panel.dataset.view==='hint'){hint(true);return;}
   if(state.ended)return;
   if(operateBus(name,value,index))return;
   if(operateInstrument(name,value,index))return;
@@ -1082,18 +1083,22 @@ const hintSteps=[
   ['shuttleCode',['Use the local cradle plate and the Defense Gallery protocol to order the four receipt stamps.','Set ports 1–4 to Signal 4, Air 2, Scan 9 and Grid 7, then test the interlocks.']],
   ['shuttleStep',['The interlocks are authorized. Release the docking clamps at the shuttle controls.']],
 ];
-function hint(){
+function hint(advance=false){
+  if(!state.started||state.ended||state.battle?.status==='active')return;
   const hatch=state.room==='engineering'&&state.power&&!state.operationsOpen?'operationsOpen':
     state.room==='operations'&&state.decoded&&!state.defenseOpen?'defenseOpen':'';
   const [stage,lines]=hatch?hintSteps.find(([key])=>key===hatch):hintSteps.find(([key])=>!state[key])||
     (state.shuttleStep===1?['doors',['Open the outer launch doors at the shuttle controls.']]:['relay',['With the flight path clear, fire the manual launch relay.']]);
   if(state.hintStage!==stage){state.hintStage=stage;state.hintLevel=0;}
-  $('hintText').textContent=lines[Math.min(state.hintLevel,lines.length-1)];
-  $('hintText').hidden=false;
-  state.hintLevel++;
-  state.hintsUsed++;
-  state.hintLog[stage]=(state.hintLog[stage]||0)+1;
-  recordCheckpoints();
+  if(!state.hintLevel||(advance&&state.hintLevel<lines.length)){
+    state.hintLevel++;
+    state.hintsUsed++;
+    state.hintLog[stage]=(state.hintLog[stage]||0)+1;
+    recordCheckpoints();
+  }
+  const next=state.hintLevel<lines.length?'<button type="button" data-act="next-hint">Reveal next hint</button>':'';
+  setPanel('R-7 “BUCKET” / MISSION ASSIST','Hints',`<p id="hintMessage" tabindex="-1">${lines[state.hintLevel-1]}</p>${next}`,'hint');
+  $(advance?'hintMessage':'panelTitle').focus?.();
 }
 
 const battlePower={
@@ -1419,7 +1424,7 @@ $('copyPlaytest').addEventListener('click',async ()=>{
     $('copyPlaytestStatus').textContent='Report selected. Use Copy on your device.';
   }
 });
-$('restartBtn').addEventListener('click',restart);$('endingRestart').addEventListener('click',restart);$('closePanel').addEventListener('click',()=>panel.close());$('hintBtn').addEventListener('click',hint);
+$('restartBtn').addEventListener('click',restart);$('endingRestart').addEventListener('click',restart);$('closePanel').addEventListener('click',()=>panel.close());$('hintBtn').addEventListener('click',()=>hint());
 $('leftRoom').addEventListener('click',()=>moveFromCamera('left'));$('rightRoom').addEventListener('click',()=>moveFromCamera('right'));$('battleRetry').addEventListener('click',retryBattle);$('battleReturn').addEventListener('click',returnFromBattle);
 document.addEventListener('keydown',event=>{
   if(panel.open||event.altKey||event.ctrlKey||event.metaKey)return;
