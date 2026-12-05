@@ -230,34 +230,94 @@
 #inventoryCount{min-width:2ch;padding:1px 4px;border:1px solid var(--crt-line);background:var(--crt-panel);text-align:center}
 .inventory-deck .gripper-status{margin:0;font-size:11px;color:var(--crt-bright);overflow-wrap:anywhere}
 .inventory-deck .saved-notice{margin:5px 0 0;padding:3px 7px;font-size:10px;line-height:1.35}
-.inventory-pane{padding:14px clamp(16px,4vw,28px) 23px}
-.inventory-pane .gripper-help{color:var(--crt-dim);margin:0}
-.inventory-pane .inventory-items{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(175px,100%),1fr));gap:13px;margin-top:13px}
-.inventory-pane .inventory-group{display:grid;gap:6px;align-content:start;min-width:0}
-.inventory-pane .inventory-group strong{color:var(--crt-dim);font:700 11px/1.3 Consolas,monospace}
-.inventory-pane .inventory-group button{width:100%;min-width:0;padding:7px 8px;overflow-wrap:anywhere}
-.inventory-pane .inventory-group button.held{border-color:#a4d88d;background:#273d25}
-.crt-terminal #backToInventory{width:max-content;margin:8px clamp(16px,4vw,28px) 0;padding:5px 8px;min-height:29px}
+#panel:is([data-view=inventory],[data-view=item]){width:min(860px,calc(100% - 26px))}
+#panel:is([data-view=inventory],[data-view=item]) .panel-workspace{
+  grid-template-columns:minmax(0,1fr) minmax(0,2.35fr);align-items:stretch;
+  margin:0 clamp(12px,3vw,25px) 22px;border:1px solid var(--crt-line)
+}
+.inventory-pane{padding:7px;min-width:0;border-right:1px solid var(--crt-line);background:#08160d}
+.inventory-pane,.inventory-pane:not([hidden])~.panel-body{height:clamp(250px,48dvh,375px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.inventory-pane .inventory-items{display:grid;gap:5px;margin:0}
+.inventory-pane .inventory-items button{
+  display:flex;align-items:center;justify-content:flex-start;gap:8px;text-align:left;
+  width:100%;min-width:0;min-height:42px;padding:7px 8px;overflow-wrap:anywhere;
+}
+.inventory-pane .inventory-items button span{color:inherit;background:none;border:0;padding:0;font:inherit}
+.inventory-pane .inventory-items button[aria-pressed=true]{border-color:#a4d88d;background:#293f26;color:#ebffe3}
+.inventory-pane .item-thumb{width:29px;height:27px;object-fit:contain}
+.inventory-pane:not([hidden])~.panel-body{padding:clamp(11px,2.3vw,22px)}
+.library-item-title{color:var(--crt-bright);font-size:clamp(16px,2vw,23px);margin:0 0 9px;overflow-wrap:anywhere}
+.inventory-pane~.panel-body .inspection-art{margin:8px 0;max-width:360px}
+.inventory-pane~.panel-body .inspection-art img{max-height:min(24vh,190px);object-fit:contain}
+.inventory-pane~.panel-body .evidence-transcript{padding:0}
+.library-tabs{display:flex;gap:5px;margin:0 clamp(16px,4vw,28px);border-bottom:1px solid var(--crt-line)}
+.library-tabs[hidden]{display:none}
+.library-tabs button{color:var(--crt-bright);background:var(--crt-panel);border:1px solid var(--crt-line);border-bottom:0;padding:8px 14px;font:700 13px var(--crt-mono)}
+.library-tabs button[aria-selected=true]{color:#08130a;background:#b2df9c}
+.camera-tools{display:flex;align-items:center;gap:8px}
+#toggleLabels{border:1px solid var(--crt-line);padding:3px 6px;background:var(--crt-panel);color:var(--crt-bright);font:inherit}
+#toggleLabels[aria-pressed=true]{background:#b2df9c;color:#08130a}
+#viewportAdvice{width:min(440px,calc(100% - 26px));background:var(--crt-panel);border-color:var(--crt-line);color:var(--crt-ink)}
+#viewportAdvice .advice-image{
+  height:min(27vh,150px);background:linear-gradient(0deg,#07110cd0,transparent 65%),url("assets/shuttle-bay-hatch-locked.webp") center 44%/cover;
+  border-bottom:1px solid var(--crt-line)
+}
+.advice-copy{padding:clamp(15px,4vw,24px)}
+.advice-copy h2{color:var(--crt-bright);margin:6px 0 10px;font:700 clamp(21px,5.6vw,30px)/1.1 var(--crt-mono)}
+.advice-copy p:not(.eyebrow){font-size:14px;line-height:1.55;margin:0 0 14px}
+.advice-copy button{min-height:42px;padding:8px 12px}
 @media(max-width:520px){.inventory-deck .gripper-status{font-size:10px}}
+@media(max-width:600px){
+  #panel:is([data-view=inventory],[data-view=item]) .panel-workspace{grid-template-columns:minmax(0,1fr) minmax(0,1.75fr);margin-inline:8px}
+  .inventory-pane{padding:4px}
+  .inventory-pane .inventory-items button{padding:6px 4px;gap:3px;font-size:10px}
+  .inventory-pane .item-thumb{display:none}
+  .inventory-pane:not([hidden])~.panel-body p{font-size:13px;line-height:1.5}
+}
 
-.crt-terminal .room.room-bay .hotspot.engineeringReader{left:28%;top:47%;max-width:146px}
+.crt-terminal .room.room-bay .hotspot.engineeringReader{left:28%;top:38%;max-width:146px}
 .crt-terminal .room.room-bay .hotspot.engineeringReader:not(.complete){border-color:#d4aa68}
-.crt-terminal .room .hotspot.operationsHatch{left:58%;top:51%;transform:translateX(-50%)}
-.crt-terminal .room .hotspot.defenseHatch{left:27%;top:50%;transform:translateX(-50%)}
-.crt-terminal .room .hotspot.returnHatch{right:4%;top:15%}
+.crt-terminal .room .hotspot:is(.operationsHatch,.defenseHatch,.bayReturn,.engineeringReturn,.returnHatch){
+  left:var(--hatch-x);top:var(--hatch-y,48%);translate:-50% -50%;
+}
+.crt-terminal .room .hotspot.operationsHatch{--hatch-x:25%}
+.crt-terminal .room .hotspot.defenseHatch{--hatch-x:27%}
+.crt-terminal .room .hotspot.bayReturn{--hatch-x:75%}
+.crt-terminal .room .hotspot.engineeringReturn{--hatch-x:76%}
+.crt-terminal .room .hotspot.returnHatch{--hatch-x:80%;--hatch-y:41%}
 .crt-terminal .room .hotspot.hatch-ready{border-color:#d4aa68;color:#ffdd9e;box-shadow:0 0 15px #d4aa6838}
 .crt-terminal .room.room-engineering .room-art[data-power="online"]{filter:brightness(1.17) saturate(1.12)}
+.crt-terminal .room.room-engineering .hotspot.reactor{left:49%;top:51%}
+.crt-terminal .room.room-engineering .hotspot.schematic{left:37%;top:31%}
+.crt-terminal .room.room-engineering .hotspot.coolant{left:59%;right:auto;top:34%;bottom:auto}
+.crt-terminal .room.room-engineering .hotspot.life{right:4%;top:39%}
+.crt-terminal .room.room-engineering .hotspot.sweep{left:39%;top:66%}
 .crt-terminal .room.room-engineering .hotspot.reactor,
 .crt-terminal .room.room-operations .hotspot.comms{bottom:auto}
+.crt-terminal .room.room-defense .hotspot.defense{right:4%;top:56%;bottom:auto}
+.crt-terminal .room.room-defense .hotspot.launchProtocol{left:63%;right:auto;top:69%;bottom:auto}
+.crt-terminal .room.room-operations .hotspot.decoder{left:39%;top:61%;bottom:auto}
 @media(max-width:520px){
   .room.room-bay .room-art{background-position:43% center}
   .crt-terminal .room.room-bay .hotspot.engineeringReader{left:15%;top:27%;max-width:119px}
 }
 @media(max-width:720px){
-  .crt-terminal .room.room-operations .room-art{background-position:left center}
-  .crt-terminal .room.room-defense .room-art{background-position:right center}
-  .crt-terminal .room .hotspot.defenseHatch{left:max(27%,173px);top:34%}
-  .crt-terminal .room.room-operations .hotspot.cipherWheel{top:49%}
+  .crt-terminal .camera-console .room:is(.room-engineering,.room-operations,.room-defense){
+    height:auto;aspect-ratio:16/9;
+  }
+  .crt-terminal .room .hotspot.returnHatch{--hatch-x:84%}
+  .crt-terminal .room.room-engineering .hotspot.schematic{left:33%;top:14%}
+  .crt-terminal .room.room-engineering .hotspot.reactor{left:37%;top:61%}
+  .crt-terminal .room.room-engineering .hotspot.coolant{left:57%;top:17%}
+  .crt-terminal .room.room-engineering .hotspot.life{right:4%;top:70%}
+  .crt-terminal .room.room-engineering .hotspot.sweep{left:5%;top:76%}
+  .crt-terminal .room.room-operations .hotspot.beacon{left:39%;top:12%}
+  .crt-terminal .room.room-operations .hotspot.relay{bottom:7%}
+  .crt-terminal .room.room-operations .hotspot.sensors{bottom:7%}
+  .crt-terminal .room.room-operations .hotspot.decoder{left:35%;top:auto;bottom:4%}
+  .crt-terminal .room.room-operations .hotspot.cipherWheel{left:41%;top:54%}
+  .crt-terminal .room.room-defense .hotspot.defense{top:62%}
+  .crt-terminal .room.room-defense .hotspot.launchProtocol{left:46%;top:78%}
 }
 
 /* Bucket marks interactable objects without obscuring the station camera. */
@@ -269,12 +329,27 @@
 }
 .crt-terminal .room.room-engineering .room-art[data-power=online]::after{background:radial-gradient(ellipse at 30% 24%,#ac692b39,transparent 67%)}
 .crt-terminal .room.room-operations .room-art::after{background:linear-gradient(#226d9c24,transparent 64%)}
-@media(hover:hover) and (pointer:fine){
+.crt-terminal .room.room-bay .hotspot.grate{left:65%;bottom:14%}
+.crt-terminal .room.room-bay .hotspot.habLog{left:19%;bottom:19%}
+.crt-terminal .room.room-bay .hotspot.shuttle{top:58%;right:10%}
+@media(max-width:720px){
+  .crt-terminal .room.room-bay .hotspot.grate{left:66%;bottom:10%}
+  .crt-terminal .room.room-bay .hotspot.shuttle{right:4%;top:46%}
+}
+.scene-prop{
+  display:block;width:clamp(20px,3.7vw,54px);aspect-ratio:1;flex:none;
+  background-image:url("assets/station-props.webp");background-size:400% 300%;
+  background-position:var(--prop-x) var(--prop-y);
+  filter:brightness(.87) drop-shadow(1px 3px 2px #000b);
+}
+@media(min-width:721px) and (hover:hover) and (pointer:fine){
   .crt-terminal .room .hotspot{
     justify-content:center;width:42px;min-height:42px;height:42px;padding:0;
     border-radius:4px;background:#07150dbd;box-shadow:0 0 0 1px #061109b5
   }
   .crt-terminal .room .hotspot.gripper-match{box-shadow:0 0 0 2px #ffcf7870,0 0 17px #ffcf7866}
+  .crt-terminal .room .hotspot.has-prop{width:55px;height:55px;background:#07150d30;border-color:#87a58777;box-shadow:none}
+  .crt-terminal .room .hotspot.has-prop:hover .scene-prop{filter:brightness(1.13) drop-shadow(1px 3px 2px #000b)}
   .crt-terminal .room .hotspot:is(:hover,:focus-visible,.hatch-ready,.gripper-match){z-index:3}
   .crt-terminal .room .hotspot-label{
     position:absolute;left:50%;top:calc(100% + 4px);transform:translateX(-50%);
@@ -282,7 +357,8 @@
     color:#e0f3d7;background:#07150df2;border:1px solid #7baa72;
     pointer-events:none
   }
-  .crt-terminal .room .hotspot:is(:hover,:focus-visible,.hatch-ready,.gripper-match) .hotspot-label{display:block}
+  .crt-terminal .room .hotspot:is(:hover,:focus-visible,.hatch-ready,.gripper-match,.exit-marker) .hotspot-label{display:block}
+  .crt-terminal .room[data-labels=all] .hotspot-label{display:block}
 }
 
 .instrument-plate{

@@ -5,16 +5,17 @@ const panel = $('panel');
 
 const rooms = [
   {id:'bay',name:'Shuttle Bay',deck:'DECK 03 / SHUTTLE BAY',description:'R-7 “Bucket” is in the bay outside your shuttle. The cabin doors are locked and the launch cradle is clamped shut.',art:'assets/shuttle-bay-hatch-locked.webp',objects:['grate','locker','engineeringReader','habLog','shuttle']},
-  {id:'engineering',name:'Engineering Bay',deck:'DECK 02 / ENGINEERING',description:'Trace the wiring, reroute coolant, and restart the atmosphere plant.',art:'assets/engineering-sealed.webp',objects:['schematic','reactor','coolant','life','sweep','operationsHatch']},
-  {id:'operations',name:'Operations Hub',deck:'DECK 01 / OPERATIONS',description:'Align the sensor array, tune the relay, and decode its warning.',art:'assets/operations-sealed.webp',objects:['chart','sensors','beacon','comms','relay','decoder','cipherWheel','defenseHatch']},
-  {id:'defense',name:'Defense Gallery',deck:'DECK 01 / DEFENSE GALLERY',description:'Verify contact identities and defend the departure corridor.',art:'assets/defense-alert.webp',objects:['iffManual','iff','defense','launchProtocol','returnHatch']}
+  {id:'engineering',name:'Engineering Bay',deck:'DECK 02 / ENGINEERING',description:'Trace the wiring, reroute coolant, and restart the atmosphere plant.',art:'assets/engineering-route-sealed.webp',objects:['schematic','reactor','coolant','life','sweep','operationsHatch','bayReturn']},
+  {id:'operations',name:'Operations Hub',deck:'DECK 01 / OPERATIONS',description:'Align the sensor array, tune the relay, and decode its warning.',art:'assets/operations-route-sealed.webp',objects:['chart','sensors','beacon','comms','relay','decoder','cipherWheel','defenseHatch','engineeringReturn']},
+  {id:'defense',name:'Defense Gallery',deck:'DECK 01 / DEFENSE GALLERY',description:'Verify contact identities and defend the departure corridor.',art:'assets/defense-route-alert.webp',objects:['iffManual','iff','defense','launchProtocol','returnHatch']}
 ];
 const names = {
   grate:'Floor grate',locker:'Supply locker',engineeringReader:'Engineering badge reader',habLog:'Habitation log',shuttle:'Shuttle launch controls',
   schematic:'Wiring schematic',reactor:'Power junction',coolant:'Coolant manifold',life:'Life support',
   chart:'Sector chart',sensors:'Sensor array',beacon:'Beacon plate',comms:'Communications',relay:'Packet router',decoder:'Signal decoder',cipherWheel:'Cipher wheel',
   sweep:'Sweep record',iffManual:'IFF manual',iff:'Contact verifier',defense:'Defense grid',launchProtocol:'Launch protocol',
-  operationsHatch:'Operations hatch',defenseHatch:'Security bulkhead',returnHatch:'Return to Operations'
+  operationsHatch:'Operations hatch',defenseHatch:'Security bulkhead',
+  bayReturn:'Return to Shuttle Bay',engineeringReturn:'Return to Engineering',returnHatch:'Return to Operations'
 };
 const icons = {grate:'⌕',locker:'▤',engineeringReader:'▣',habLog:'≡',shuttle:'➤',schematic:'⌁',reactor:'ϟ',coolant:'⊕',life:'◌',chart:'✧',sensors:'◎',beacon:'⌖',comms:'≋',relay:'⤨',decoder:'⌘',cipherWheel:'◉',sweep:'⌁',iffManual:'▤',iff:'⊙',defense:'✦',launchProtocol:'≡'};
 const checklist = [['power','Main power'],['coolant','Coolant loop'],['life','Life support'],['sensors','Sensor array'],['comms','Communications'],['iff','Contact verification'],['defense','Defense grid']];
@@ -59,19 +60,20 @@ if(state.battle?.practice)state.battle=DeadboltAttack.create();
 if(state.cellInstalled||state.power||state.room!=='bay')state.engineeringOpen=true;
 const roomGates={
   engineering:{object:'engineeringReader',flag:'engineeringOpen',art:'assets/shuttle-bay-hatch-open.webp'},
-  operations:{object:'operationsHatch',flag:'operationsOpen',requires:'power',art:'assets/engineering-open.webp',
+  operations:{object:'operationsHatch',flag:'operationsOpen',requires:'power',art:'assets/engineering-route-open.webp',
     detail:'The door motor needs main power from the junction in Engineering.'},
-  defense:{object:'defenseHatch',flag:'defenseOpen',requires:'decoded',art:'assets/operations-open.webp',
+  defense:{object:'defenseHatch',flag:'defenseOpen',requires:'decoded',art:'assets/operations-route-open.webp',
     detail:'The security panel is waiting for the emergency warning. Route and decode the intercepted packet in Operations.'}
 };
 const exitGates=Object.fromEntries(Object.values(roomGates).map(gate=>[gate.object,gate]));
 // Offsets in the mission route, as seen from each room's fixed camera angle.
 const cameraExits={
   bay:{left:1},
-  engineering:{left:-1,right:1},
+  engineering:{left:1,right:-1},
   operations:{left:1,right:-1},
   defense:{right:-1}
 };
+const returnExits=new Set(['bayReturn','engineeringReturn','returnHatch']);
 const roomAvailable=room=>!roomGates[room.id]||state[roomGates[room.id].flag];
 const timingStages=[['engineeringOpen','Engineering opened'],['power','Main power'],['operationsOpen','Operations opened'],['sensors','Sensors aligned'],['defenseOpen','Defense opened'],['defense','Perimeter clear']];
 const save = () => {
@@ -91,6 +93,7 @@ function show(screen){
   $('topBar').inert=screen==='briefing';
   if(screen!=='briefing')DeadboltBriefing.reveal();
   DeadboltAudio.screen(screen);
+  if(screen==='intro')checkDisplayAdvice();
 }
 function renderSoundButton(){
   const muted=DeadboltAudio.isMuted();
@@ -115,28 +118,48 @@ function feedback(message,type=''){
   line.className=`feedback ${type}`;
   if(type==='error'&&panel.open)line.scrollIntoView?.({block:'nearest'});
 }
-let inventoryKind='all';
+let inventoryKind='cargo';
+const librarySelection={clue:null,cargo:null};
 function setPanel(kicker,title,body,view='object'){
   if(!panel.open||panel.dataset.view!==view||$('panelTitle').textContent!==title){$('evidenceDrawer').open=false;$('evidencePicker').value='';}
   panel.dataset.view=view;
-  $('inventoryPane').hidden=view!=='inventory';
-  $('panelBody').hidden=view==='inventory';
-  $('backToInventory').hidden=view!=='item';
-  $('backToInventory').textContent=inventoryKind==='clue'?'← Back to evidence':'← Back to inventory';
+  const library=view!=='object';
+  $('inventoryPane').hidden=!library;
+  const tab=inventoryKind==='clue'?'clueTab':'cargoTab';
+  $('libraryTabs').hidden=!library;
+  if(library){
+    $('panelWorkspace').setAttribute('role','tabpanel');
+    $('panelWorkspace').setAttribute('aria-labelledby',tab);
+  }else{
+    $('panelWorkspace').removeAttribute?.('role');
+    $('panelWorkspace').removeAttribute?.('aria-labelledby');
+  }
+  for(const id of ['clueTab','cargoTab']){
+    $(id).setAttribute('aria-selected',String(id===tab));
+    $(id).tabIndex=id===tab?0:-1;
+  }
   $('panelKicker').textContent=kicker;
   $('panelTitle').textContent=title;
   $('panelBody').innerHTML=body;
+  if(library)$('panelBody').scrollTop=0;
   feedback('');
   renderEvidence();
   if(!panel.open)panel.showModal();
   $('panelSaved').textContent=latestRecovery;
 }
-function openInventory(kind='all'){
+function openInventory(kind='cargo',focusTab=false){
   if(!state.started||state.ended||state.battle?.status==='active')return;
   inventoryKind=kind;
-  renderInventory();
-  setPanel('R-7 “BUCKET” / CARGO & EVIDENCE',kind==='clue'?'Evidence Log':'Inventory','','inventory');
-  $('panelTitle').focus?.();
+  $('inventoryPane').scrollTop=0;
+  const available=state.found.filter(key=>itemInfo[key]?.kind===kind&&!itemUsed(key));
+  const selected=available.includes(librarySelection[kind])?librarySelection[kind]:available[0];
+  if(selected)examineItem(selected);
+  else{
+    renderInventory();
+    setPanel('R-7 “BUCKET” / FIELD LOG',kind==='clue'?'Clues':'Inventory',
+      kind==='clue'?'<p>No active clues recorded yet.</p>':'<p>Bucket is carrying no active items.</p>','inventory');
+  }
+  $(focusTab?(kind==='clue'?'clueTab':'cargoTab'):'panelTitle').focus?.();
 }
 function start(){const name=$('callsign').value.trim().slice(0,18)||'UFN-OPERATOR';state=blankState();latestRecovery='';state.operator=name;state.started=true;state.startedAt=Date.now();state.deadline=state.startedAt+LIMIT_MS;save();show('game');DeadboltAudio.cue('connect');render();}
 function restart(){if(state.started&&!state.ended&&!confirm('Restart the mission and clear all drone progress?'))return;state=blankState();latestRecovery='';save();if(panel.open)panel.close();show('intro');}
@@ -296,23 +319,25 @@ const finalUse={
 function itemUsed(key){return Boolean(finalUse[key]?.());}
 function itemThumb(key){
   const file=key==='tag'?`service-tag-${state.strip?'open':'sealed'}.png`:key==='cartridge'?`cartridge-${state.relayKey?'open':'sealed'}.png`:key==='chart'?'chart-revealed.png':null;
-  return file?`<img class="item-thumb" src="assets/items/${file}" alt="">`:'';
+  const cursor={badge:'badge',cell:'cell',lens:'lens',overrideKey:'key'}[key];
+  return file?`<img class="item-thumb" src="assets/items/${file}" alt="">`:
+    cursor?`<img class="item-thumb" src="assets/cursors/${cursor}.png" alt="">`:'';
 }
 function renderInventory(){
-  const kinds=inventoryKind==='clue'?['clue']:['cargo','clue'];
   const visible=state.found.filter(key=>!itemUsed(key));
-  $('inventoryCount').textContent=String(visible.length);
+  const clues=visible.filter(key=>itemInfo[key]?.kind==='clue');
+  const cargo=visible.filter(key=>itemInfo[key]?.kind==='cargo');
+  $('clueCount').textContent=String(clues.length);
+  $('inventoryCount').textContent=String(cargo.length);
   $('gripperStatus').textContent=state.heldItem?'Gripper loaded: '+itemLabel(state.heldItem)+'. Select a room object.':'Gripper empty';
   const cursor=state.heldItem||'inspect';
   $('room').dataset.cursor=cursor;
   $('savedNotice').textContent=latestRecovery;
-  const shown=visible.filter(key=>kinds.includes(itemInfo[key]?.kind));
-  $('inventory').innerHTML=shown.length?kinds.map(kind=>{
-    const items=shown.filter(key=>itemInfo[key]?.kind===kind);if(!items.length)return'';
-    return `<div class="inventory-group"><strong>${kind==='cargo'?'CARGO':'EVIDENCE LOG'}</strong>${items.map(key=>`<button class="${state.heldItem===key?'held':''} ${itemUsed(key)?'spent':''}" type="button" data-item="${key}">${itemThumb(key)}<span>${itemLabel(key)}${state.heldItem===key?' · IN GRIPPER':''}</span></button>`).join('')}</div>`;
-  }).join(''):`<span class="empty">${inventoryKind==='clue'?'No active clues':'No active cargo or clues'}</span>`;
+  const showingClues=inventoryKind==='clue';
+  const shown=showingClues?clues:cargo;
+  $('inventory').innerHTML=shown.length?shown.map(key=>`<button class="${state.heldItem===key?'held':''}" type="button" data-item="${key}" aria-pressed="${key===librarySelection[inventoryKind]}">${itemThumb(key)}<span>${itemLabel(key)}${state.heldItem===key?' · IN GRIPPER':''}</span></button>`).join(''):'';
 }
-function examineItem(key,recovered=[]){
+function examineItem(key,recovered=[],focusSelection=false){
   const item=itemInfo[key];if(!item||!state.found.includes(key)||(itemUsed(key)&&!recovered.length))return;
   const opened=key==='tag'&&state.strip||key==='cartridge'&&state.relayKey;
   const action=item.action&&!opened?`<button data-act="${item.action}">${item.actionLabel}</button>`:'';
@@ -320,11 +345,17 @@ function examineItem(key,recovered=[]){
   const use=item.usable&&!used?`<button class="small-action" data-act="equip-item" data-value="${key}">${state.heldItem===key?'Remove from gripper':'Use item with drone gripper'}</button>`:'';
   const body=key==='tag'&&state.strip?'The laminate has been peeled back. A maintenance strip was found inside and copied to the evidence log.':key==='cartridge'&&state.relayKey?'The casing is open. A brass relay key and folded intercepted packet were recovered and logged.':key==='lens'&&state.chartRevealed?'The polarising lens is fitted to the drone camera. It exposed the sector chart markings.':key==='cell'&&state.cellInstalled?'The cell is installed at the engineering power junction.':key==='overrideKey'&&state.overrideApplied?'The key is inserted in the shuttle cradle.':item.body;
   const evidence=item.kind==='clue';
+  inventoryKind=item.kind;
+  librarySelection[inventoryKind]=key;
+  renderInventory();
   const contents=evidence?transcript(key)||`<p>${body}</p>`:`${itemImage(key)}${transcript(key)||`<p>${body}</p>`}`;
-  setPanel(evidence?'EVIDENCE LOG / TRANSCRIPT':'DRONE CARGO / EXAMINE',itemLabel(key),`${contents}${recovered.map(artifact).join('')}${action}${use}${use?'<p class="gripper-help">Load the item, then select an object in the room to try it there. The drone keeps holding it if it does not fit.</p>':''}`,'item');
-  $('panelTitle').focus?.();
+  setPanel('R-7 “BUCKET” / FIELD LOG',evidence?'Clues':'Inventory',
+    `<h3 class="library-item-title" id="libraryItemTitle" tabindex="-1">${itemLabel(key)}</h3>${contents}${recovered.map(artifact).join('')}${action}${use}${use?'<p class="gripper-help">Load the item, then select an object in the room to try it there.</p>':''}`,'item');
+  if(focusSelection)document.querySelector?.('#inventory [data-item="'+key+'"]')?.focus();
+  if(recovered.length)$('libraryItemTitle').focus?.();
 }
 
+const sceneProps=['habLog','shuttle','schematic','sweep','chart','beacon','relay','cipherWheel','iffManual','launchProtocol','sensors','decoder'];
 function renderHotspot(key){
   const gate=exitGates[key];
   const open=gate&&state[gate.flag];
@@ -332,6 +363,9 @@ function renderHotspot(key){
   const label=open?'Enter '+rooms[rooms.findIndex(room=>room.id===state.room)+1].name:names[key];
   const doorStatus=ready?' · READY':'';
   const classNames=['hotspot',key];
+  const prop=sceneProps.indexOf(key);
+  if(prop>=0)classNames.push('has-prop');
+  if(gate||returnExits.has(key))classNames.push('exit-marker');
   if(open||state[key])classNames.push('complete');
   if(ready)classNames.push('hatch-ready');
   if(key==='defense'&&state.armed&&!state.defense)classNames.push('alert');
@@ -341,7 +375,8 @@ function renderHotspot(key){
   if(acceptsBadge)classNames.push('gripper-match');
   const stateLabel=acceptsBadge?'Badge reader ready':doorStatus.replace(' · ','');
   return `<button class="${classNames.join(' ')}" data-object="${key}" type="button" aria-label="${label}"${stateLabel?` aria-description="${stateLabel}"`:''}>
-    <span class="hotspot-icon" aria-hidden="true">${icons[key]||'▣'}</span>
+    ${prop>=0?`<span class="scene-prop" style="--prop-x:${prop%4*100/3}%;--prop-y:${Math.floor(prop/4)*50}%" aria-hidden="true"></span>`:
+    `<span class="hotspot-icon" aria-hidden="true">${gate?'←':returnExits.has(key)?'→':icons[key]}</span>`}
     <span class="hotspot-label" aria-hidden="true">${label}${stateLabel?`<small>${stateLabel}</small>`:''}</span>
   </button>`;
 }
@@ -368,8 +403,8 @@ function renderRoute(index){
   }).join('');
 }
 function cameraArt(room){
-  if(room.id==='defense'&&state.defense)return 'assets/defense-clear.webp';
-  if(room.id==='operations'&&state.defense&&state.defenseOpen)return 'assets/operations-clear.webp';
+  if(room.id==='defense'&&state.defense)return 'assets/defense-route-clear.webp';
+  if(room.id==='operations'&&state.defense&&state.defenseOpen)return 'assets/operations-route-clear.webp';
   if(room.id==='bay'&&state.shuttleStep===2)return 'assets/shuttle-bay-launch-ready.webp';
   const next=rooms[rooms.indexOf(room)+1];
   const gate=next&&roomGates[next.id];
@@ -516,7 +551,7 @@ function openObject(key){
   const room=rooms.find(candidate=>candidate.objects.includes(key));
   if(!state.started||state.ended||!room||room.id!==state.room||!roomAvailable(room)||state.battle?.status==='active')return;
   const gate=exitGates[key];
-  if(key==='returnHatch'){moveRoom(-1);return;}
+  if(returnExits.has(key)){moveFromCamera('right');return;}
   if(gate?.requires){operateHatch(key,room,gate);return;}
   if(key==='engineeringReader'&&state.engineeringOpen){moveRoom(1);return;}
   const clue={shuttle:'cradlePlate',habLog:'habLog',schematic:'schematic',beacon:'beacon',sweep:'sweep',cipherWheel:'cipherWheel',iffManual:'iffManual',launchProtocol:'launchProtocol'}[key];
@@ -1084,7 +1119,7 @@ $('aimAssist').addEventListener('change',event=>{
   state.aimAssist=event.target.checked;
   save();
 });
-document.addEventListener('click',event=>{const item=event.target.closest('[data-item]');if(item){examineItem(item.dataset.item);return;}const object=event.target.closest('[data-object]');if(object){openObject(object.dataset.object);return;}const action=event.target.closest('[data-act]');if(action){act(action.dataset.act,action.dataset.value,action.dataset.index);return;}});
+document.addEventListener('click',event=>{const item=event.target.closest('[data-item]');if(item){examineItem(item.dataset.item,[],true);return;}const object=event.target.closest('[data-object]');if(object){openObject(object.dataset.object);return;}const action=event.target.closest('[data-act]');if(action){act(action.dataset.act,action.dataset.value,action.dataset.index);return;}});
 panel.addEventListener('close',()=>{
   if(state.started&&!state.ended&&state.battle?.status!=='active'&&!panel.open&&!$('game').classList.contains('hidden')){
     renderCamera(rooms.find(room=>room.id===state.room));
@@ -1115,7 +1150,18 @@ renderSoundButton();
 $('loginForm').addEventListener('submit',event=>{event.preventDefault();start();});
 $('openInventory').addEventListener('click',()=>openInventory());
 $('openEvidence').addEventListener('click',()=>openInventory('clue'));
-$('backToInventory').addEventListener('click',()=>openInventory(inventoryKind));
+$('clueTab').addEventListener('click',()=>openInventory('clue',true));
+$('cargoTab').addEventListener('click',()=>openInventory('cargo',true));
+$('libraryTabs').addEventListener('keydown',event=>{
+  if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
+  event.preventDefault();
+  openInventory(event.key==='Home'||(event.key!=='End'&&inventoryKind==='cargo')?'clue':'cargo',true);
+});
+$('toggleLabels').addEventListener('click',()=>{
+  const enabled=$('room').dataset.labels!=='all';
+  $('room').dataset.labels=enabled?'all':'';
+  $('toggleLabels').setAttribute('aria-pressed',String(enabled));
+});
 $('restartBtn').addEventListener('click',restart);$('endingRestart').addEventListener('click',restart);$('closePanel').addEventListener('click',()=>panel.close());$('hintBtn').addEventListener('click',hint);
 $('leftRoom').addEventListener('click',()=>moveFromCamera('left'));$('rightRoom').addEventListener('click',()=>moveFromCamera('right'));$('battleRetry').addEventListener('click',retryBattle);$('battleReturn').addEventListener('click',returnFromBattle);
 document.addEventListener('keydown',event=>{
@@ -1142,6 +1188,23 @@ if(typeof window!=='undefined')window.addEventListener('blur',()=>{
   flightInput.keys.clear();
   flightInput.heldFire=false;
 });
+const compactDisplay=typeof matchMedia==='function'?matchMedia('(pointer: coarse) and (max-width: 639px), (pointer: coarse) and (max-height: 459px)'):null;
+let displayAdviceDismissed=false;
+function checkDisplayAdvice(){
+  if(!compactDisplay)return;
+  const advice=$('viewportAdvice');
+  if(compactDisplay.matches&&!displayAdviceDismissed&&!state.started&&!$('intro').classList.contains('hidden')){
+    if(!advice.open)advice.showModal();
+  }else if(advice.open)advice.close();
+}
+function dismissDisplayAdvice(){
+  displayAdviceDismissed=true;
+  $('viewportAdvice').close();
+  $('openBriefing').focus?.();
+}
+compactDisplay?.addEventListener('change',checkDisplayAdvice);
+$('continueOnPhone').addEventListener('click',dismissDisplayAdvice);
+$('viewportAdvice').addEventListener('cancel',event=>{event.preventDefault();dismissDisplayAdvice();});
 if(state.ended)finish(state.ended==='won');
 else if(state.started){
   if(['ready','active'].includes(state.battle?.status)){
