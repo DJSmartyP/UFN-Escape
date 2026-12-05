@@ -4,7 +4,7 @@ const $ = id => document.getElementById(id);
 const panel = $('panel');
 
 const rooms = [
-  {id:'bay',name:'Shuttle Bay',deck:'DECK 03 / SHUTTLE BAY',description:'R-7 “Bucket” is in the bay outside your shuttle. The cabin doors are locked and the launch cradle is clamped shut.',art:'assets/shuttle-bay-hatch-locked.webp',objects:['grate','locker','engineeringReader','habLog','shuttle']},
+  {id:'bay',name:'Shuttle Bay',deck:'DECK 03 / SHUTTLE BAY',description:'R-7 “Bucket” is in the bay outside your shuttle. The cabin doors are locked and the launch cradle is clamped shut.',art:'assets/shuttle-bay-model-locked.webp',objects:['grate','locker','engineeringReader','habLog','shuttle']},
   {id:'engineering',name:'Engineering Bay',deck:'DECK 02 / ENGINEERING',description:'Restore the main bus, coolant and atmosphere plant.',art:'assets/engineering-baked-cold.webp',objects:['schematic','reactor','coolant','life','sweep','operationsHatch','bayReturn','transferBus']},
   {id:'operations',name:'Operations Hub',deck:'DECK 01 / OPERATIONS',description:'Commission the feeds, align the sensor array and decode the warning.',art:'assets/operations-route-sealed.webp',objects:['chart','sensors','beacon','comms','relay','decoder','cipherWheel','defenseHatch','engineeringReturn','loadMonitor']},
   {id:'defense',name:'Defense Gallery',deck:'DECK 01 / DEFENSE GALLERY',description:'Verify contact identities and defend the departure corridor.',art:'assets/defense-route-alert.webp',objects:['iffManual','iff','defense','launchProtocol','returnHatch']}
@@ -64,7 +64,7 @@ if(state.battle?.practice)state.battle=freshBattle();
 // Older saves may already be beyond the new badge reader.
 if(state.cellInstalled||state.power||state.room!=='bay')state.engineeringOpen=true;
 const roomGates={
-  engineering:{object:'engineeringReader',flag:'engineeringOpen',art:'assets/shuttle-bay-hatch-open.webp'},
+  engineering:{object:'engineeringReader',flag:'engineeringOpen',art:'assets/shuttle-bay-model-open.webp'},
   operations:{object:'operationsHatch',flag:'operationsOpen',requires:'power',art:'assets/engineering-baked-open.webp',
     detail:'The door motor needs main power from the junction in Engineering.'},
   defense:{object:'defenseHatch',flag:'defenseOpen',requires:'decoded',art:'assets/operations-route-open.webp',
@@ -187,7 +187,7 @@ function playtestReport(){
 const missionEndings={
   won:{
     status:'SHUTTLE CLEAR',title:'YOU ESCAPED UFN DEADBOLT.',body:'Bucket fired the manual launch relay and your shuttle cleared the station.',
-    image:'assets/ending-shuttle-clear.webp',alt:'The UFN shuttle burns away from UFN Deadbolt over the planet’s blue horizon.',
+    image:'assets/ufn-shuttle-escape.webp',alt:'The navy and gold UFN shuttle burns away from UFN Deadbolt over the planet’s blue horizon.',
     frame:'DEPARTURE CONFIRMED',sender:'CENTRAL COMMAND',message:'UFN Deadbolt shuttle, we have your beacon. You’re clear of the station.',retry:'Play again'
   },
   lost:{
@@ -197,6 +197,7 @@ const missionEndings={
   }
 };
 function finish(win){
+  const freshDeparture=win&&!state.ended;
   if(!state.ended){
     state.ended=win?'won':'lost';
     state.finishedAt=Date.now();
@@ -209,6 +210,11 @@ function finish(win){
   const art=$('endingArtwork');
   art.alt=report.alt;
   art.src=report.image;
+  const departure=$('departureArtwork');
+  if(departure){
+    departure.hidden=!freshDeparture;
+    if(freshDeparture)departure.src='assets/ufn-shuttle-departure.webp';
+  }
   $('endingKicker').textContent=report.status;
   $('endingTitle').textContent=report.title;
   $('endingBody').textContent=report.body;
@@ -238,8 +244,8 @@ const itemInfo = {
   cell:{label:'Spare power cell',kind:'cargo',body:'Heavy for its size, warm at the contacts, and still charged. The empty socket in the engineering power junction appears to have been built for this exact casing.',usable:true},
   lens:{label:'Polarising lens',kind:'cargo',body:'A smoky optical filter stored in a protective sleeve. Through it, the drone camera loses the glare that has washed out several scorched instrument faces.',usable:true},
   overrideKey:{label:'Shuttle override key',kind:'cargo',body:'The defense grid ejected this brass mechanical key when the Ghost attack ended. A matching keyway is visible on the sealed shuttle cradle.',usable:true},
-  tag:{label:'Service tag',kind:'cargo',body:'A laminated service tag from the supply locker. Its edges are separating. The drone gripper could peel it apart.',action:'peel-tag',actionLabel:'Peel back laminate'},
-  strip:{label:'Maintenance strip',kind:'clue',body:'Jory left a handwritten account of the last cold start.'},
+  tag:{label:'Service tag',kind:'cargo',body:'Rotate the tag to inspect both faces.'},
+  strip:{label:'Service-tag note',kind:'clue',body:'Cold-start instructions engraved by station maintenance.'},
   habLog:{label:'Habitation log',kind:'clue',body:'The last safe atmosphere entry survived beside the boarding tunnel.'},
   schematic:{label:'Wiring schematic',kind:'clue',body:'A revised engineering drawing records where the coloured leads end.'},
   chart:{label:'Revealed sector chart',kind:'clue',body:'The filtered drone image recovered four sector markings.'},
@@ -264,7 +270,7 @@ const itemInfo = {
 const artifacts={
   busPlate:{type:'plate',file:'ENG / AUX TRANSFER',title:'Auxiliary tap ratings',body:'<p>At the Engineering panel, unloaded taps read <strong>A: 6, B: 4, C: 8</strong>. These are source readings. The Operations harness changes the load at the receiving end.</p><p>Feed the two instruments from separate taps. Sharing one trips the protection relay.</p>',footer:'Service plate · Power transfer panel'},
   loadNotice:{type:'paper',file:'OPS / CHANGEOVER',title:'Commissioning the instrument feeds',body:'<p>The meter at the dish must read <strong>6</strong>. Communications needs <strong>5</strong>. The replacement sensor harness drops two units between decks. The comms booster adds one to its source.</p><p>Set both feeds at the Engineering transfer panel, then return here to test under load.</p>',footer:'Operations watch · Harness replacement note'},
-  strip:{type:'sticky',file:'MNT / 03-41',title:'A note folded where no one would look',body:'<p>Jory wrote this during the last cold start, after the printed checklist had become too stained to read. “I brought the bus up on amber, then blue. White held once the fans caught; red was the last lead I touched.” The ink grows darker at the bottom: “When the relay wakes cold, the channel we used yesterday will sit five marks too low.”</p>',footer:'Recovered beneath the service-tag laminate · Jory, station maintenance'},
+  strip:{type:'sticky',file:'MNT / 03-41',title:'Cold start / shift note',body:'<p>AMBER → BLUE → WHITE → RED</p><p>COLD RELAY READS 5 LOW</p>',footer:'Reverse of the Engineering service tag · R. Kell, 03:17'},
   habLog:{type:'paper',file:'HAB / NIGHT WATCH',title:'The last safe atmosphere entry',body:'<p>The crew kept this log beside the locked shuttle doors. The last certified gauges showed oxygen at 20, cabin temperature at 22, and pressure at 98. Someone had pencilled corrections around the worn dials: the oxygen display reads one below the true set point, the thermal dial reads four above it, and the pressure gauge reads three below it.</p><p>“If engineering loses the air plant again, restore the corrected values. The old numbers nearly put us to sleep.”</p>',footer:'Signed by Dr Vale · Habitation watch'},
   schematic:{type:'blueprint',file:'ENG / BUS 4',title:'Cable chase repair drawing',body:'<p>The draughtsman drew four breaker boxes, A through D, but a later repair crew replaced the numbered cable sleeves with colours. A blue lead terminates at A; a white lead at B; the amber lead loops behind the panel to C; and the red emergency lead ends at D. Grease marks cover the original start order, which must have been written elsewhere.</p>',footer:'Revision 6 · Engineering bay wall copy'},
   chart:{type:'scan',file:'OPS / SECTOR OVERLAY',title:'Recovered marks beneath the burn',body:'<p>The polarising filter cuts the surface glare. Four small plates now show their old sector values: north carries 2, east 7, south 4, and west 9. The chart records positions, not the order in which the dish should sweep them.</p>',footer:'Drone R-7 filtered camera capture'},
@@ -314,7 +320,7 @@ function record(...keys){
   renderInventory();
 }
 function itemLabel(key){
-  if(key==='tag')return state.strip?'Opened service tag':'Sealed service tag';
+  if(key==='tag')return 'Service tag';
   if(key==='cartridge')return state.relayKey?'Opened signal cartridge':'Damaged signal cartridge';
   if(key==='cell'&&state.cellInstalled)return 'Power cell · installed';
   if(key==='lens'&&state.chartRevealed)return 'Polarising lens · fitted';
@@ -322,9 +328,32 @@ function itemLabel(key){
   return itemInfo[key]?.label||key;
 }
 function itemImage(key){
-  const file=key==='tag'?`service-tag-${state.strip?'open':'sealed'}.png`:key==='cartridge'?`cartridge-${state.relayKey?'open':'sealed'}.png`:key==='chart'?'chart-revealed.png':null;
+  const file=key==='cartridge'?`cartridge-${state.relayKey?'open':'sealed'}.png`:key==='chart'?'chart-revealed.png':null;
   const marks=key==='chart'?'<span class="sector-mark north">N 2</span><span class="sector-mark east">E 7</span><span class="sector-mark south">S 4</span><span class="sector-mark west">W 9</span>':'';
   return file?`<figure class="inspection-art"><img src="assets/items/${file}" alt="${itemLabel(key)} close-up">${marks}<figcaption>DRONE R-7 / MAGNIFIED OBJECT FEED</figcaption></figure>`:'';
+}
+let tagViewerModule;
+function tagPreview(){
+  const reverse=state.strip;
+  return `<div class="tag-inspection" data-reverse="${reverse}">
+    <div class="tag-fallback" aria-hidden="true">${reverse?'<b>COLD START / SHIFT NOTE</b><span>AMBER → BLUE → WHITE → RED</span><span>COLD RELAY READS 5 LOW</span>':'<b>UFN DEADBOLT</b><strong>SERVICE TAG</strong><span>ENGINEERING / DB-E-03</span>'}</div>
+    <model-viewer id="serviceTagModel" src="assets/items/service-tag.glb" alt="UFN Deadbolt Engineering service tag"
+      camera-controls disable-pan disable-zoom touch-action="pan-y" interaction-prompt="none"
+      camera-orbit="${reverse?'180':'18'}deg 88deg 6.7m" min-camera-orbit="auto 58deg 6.7m" max-camera-orbit="auto 122deg 6.7m"
+      field-of-view="28deg" environment-image="neutral"></model-viewer>
+    </div>${reverse?'<button type="button" data-act="read-service-tag">Read saved clue</button>':'<p>Drag to rotate, or use the button to turn it over.</p><button type="button" data-act="turn-service-tag">Turn tag over</button>'}`;
+}
+function bindTagViewer(){
+  const viewer=document.querySelector?.('#serviceTagModel');
+  if(!viewer)return;
+  viewer.addEventListener('load',()=>viewer.parentElement.classList.add('loaded'),{once:true});
+  viewer.addEventListener('camera-change',()=>{
+    if(!viewer.loaded||!panel.open||!viewer.isConnected||state.strip)return;
+    const {theta,phi}=viewer.getCameraOrbit();
+    const angle=Math.abs(Math.atan2(Math.sin(theta),Math.cos(theta)));
+    if(angle>2.6&&Math.abs(phi-Math.PI/2)<.49)act('turn-service-tag');
+  });
+  tagViewerModule??=import(new URL('vendor/model-viewer.min.js',document.baseURI)).catch(()=>{tagViewerModule=null;});
 }
 const finalUse={
   busPlate:()=>state.busConfirmed,loadNotice:()=>state.busConfirmed,
@@ -342,7 +371,7 @@ const finalUse={
 };
 function itemUsed(key){return Boolean(finalUse[key]?.());}
 function itemThumb(key){
-  const file=key==='tag'?`service-tag-${state.strip?'open':'sealed'}.png`:key==='cartridge'?`cartridge-${state.relayKey?'open':'sealed'}.png`:key==='chart'?'chart-revealed.png':null;
+  const file=key==='tag'?'service-tag-sealed.png':key==='cartridge'?`cartridge-${state.relayKey?'open':'sealed'}.png`:key==='chart'?'chart-revealed.png':null;
   const cursor={badge:'badge',cell:'cell',lens:'lens',overrideKey:'key'}[key];
   return file?`<img class="item-thumb" src="assets/items/${file}" alt="">`:
     cursor?`<img class="item-thumb" src="assets/cursors/${cursor}.png" alt="">`:'';
@@ -367,14 +396,15 @@ function examineItem(key,recovered=[],focusSelection=false){
   const action=item.action&&!opened?`<button data-act="${item.action}">${item.actionLabel}</button>`:'';
   const used=itemUsed(key);
   const use=item.usable&&!used?`<button class="small-action" data-act="equip-item" data-value="${key}">${state.heldItem===key?'Remove from gripper':'Use item with drone gripper'}</button>`:'';
-  const body=key==='tag'&&state.strip?'The laminate has been peeled back. A maintenance strip was found inside and copied to the evidence log.':key==='cartridge'&&state.relayKey?'The casing is open. A brass relay key and folded intercepted packet were recovered and logged.':key==='lens'&&state.chartRevealed?'The polarising lens is fitted to the drone camera. It exposed the sector chart markings.':key==='cell'&&state.cellInstalled?'The cell is installed at the engineering power junction.':key==='overrideKey'&&state.overrideApplied?'The key is inserted in the shuttle cradle.':item.body;
+  const body=key==='cartridge'&&state.relayKey?'The casing is open. A brass relay key and folded intercepted packet were recovered and logged.':key==='lens'&&state.chartRevealed?'The polarising lens is fitted to the drone camera. It exposed the sector chart markings.':key==='cell'&&state.cellInstalled?'The cell is installed at the engineering power junction.':key==='overrideKey'&&state.overrideApplied?'The key is inserted in the shuttle cradle.':item.body;
   const evidence=item.kind==='clue';
   inventoryKind=item.kind;
   librarySelection[inventoryKind]=key;
   renderInventory();
-  const contents=evidence?transcript(key)||`<p>${body}</p>`:`${itemImage(key)}${transcript(key)||`<p>${body}</p>`}`;
+  const contents=key==='tag'?tagPreview():evidence?transcript(key)||`<p>${body}</p>`:`${itemImage(key)}${transcript(key)||`<p>${body}</p>`}`;
   setPanel('R-7 “BUCKET” / FIELD LOG',evidence?'Clues':'Inventory',
-    `<h3 class="library-item-title" id="libraryItemTitle" tabindex="-1">${itemLabel(key)}</h3>${contents}${recovered.map(artifact).join('')}${action}${use}${use?'<p class="gripper-help">Load the item, then select an object in the room to try it there.</p>':''}`,'item');
+    `<h3 class="library-item-title" id="libraryItemTitle" tabindex="-1">${itemLabel(key)}</h3>${contents}${recovered.filter(clue=>key!=='tag'||clue!=='strip').map(artifact).join('')}${action}${use}${use?'<p class="gripper-help">Load the item, then select an object in the room to try it there.</p>':''}`,'item');
+  if(key==='tag')bindTagViewer();
   if(focusSelection)document.querySelector?.('#inventory [data-item="'+key+'"]')?.focus();
   if(recovered.length)$('libraryItemTitle').focus?.();
 }
@@ -430,10 +460,24 @@ function cameraArt(room){
   if(room.id==='engineering'&&state.power&&!state.operationsOpen)return 'assets/engineering-baked-powered.webp';
   if(room.id==='defense'&&state.defense)return 'assets/defense-route-clear.webp';
   if(room.id==='operations'&&state.defense&&state.defenseOpen)return 'assets/operations-route-clear.webp';
-  if(room.id==='bay'&&state.shuttleStep===2)return 'assets/shuttle-bay-launch-ready.webp';
+  if(room.id==='bay'&&state.shuttleStep===2)return 'assets/shuttle-bay-model-launch-ready.webp';
+  if(room.id==='bay'&&state.shuttleStep===1)return 'assets/shuttle-bay-model-clamps-free.webp';
   const next=rooms[rooms.indexOf(room)+1];
   const gate=next&&roomGates[next.id];
   return gate&&state[gate.flag]?gate.art:room.art;
+}
+function cameraLayers(room){
+  const layers=[];
+  if(room.id==='bay'){
+    if(!state.badge)layers.push('assets/camera-bay-grate-closed.webp');
+    if(state.lockerUnlocked)layers.push(`assets/camera-bay-locker-${state.cell?'empty':'open'}.webp`);
+  }
+  if(room.id==='operations'){
+    if(state.sensors)layers.push('assets/operations-sensors.webp');
+    if(state.comms)layers.push('assets/operations-comms.webp');
+  }
+  if(room.id==='defense'&&state.armed&&!state.defense)layers.push('assets/defense-armed.webp');
+  return layers;
 }
 const cameraArtReady=new Map();
 let displayedCamera,pendingCamera;
@@ -464,22 +508,25 @@ function prepareCameraArt(path){
 }
 function applyCamera(snapshot){
   const art=$('roomArt');
-  art.style.backgroundImage=`url("${snapshot.path}")`;
+  art.style.backgroundImage=[...snapshot.layers,snapshot.path].map(path=>`url("${path}")`).join(', ');
   art.dataset.power=snapshot.powered?'online':'offline';
   displayedCamera=snapshot;
 }
 function renderCamera(room){
   const path=cameraArt(room);
   const powered=room.id==='engineering'&&state.power;
-  const snapshot={room:room.id,path,powered};
-  const matches=camera=>camera?.room===room.id&&camera.path===path&&camera.powered===powered;
+  const layers=cameraLayers(room);
+  if(room.id==='bay'&&state.shuttleStep===2)prepareCameraArt('assets/ufn-shuttle-departure.webp');
+  const snapshot={room:room.id,path,powered,layers};
+  const matches=camera=>camera?.room===room.id&&camera.path===path&&camera.powered===powered&&camera.layers.join()===layers.join();
   if(!displayedCamera||typeof Image==='undefined'){applyCamera(snapshot);return;}
   if(matches(pendingCamera))return;
   if(matches(displayedCamera)){
     if(pendingCamera)resetCameraTransfer();
     return;
   }
-  if(panel.open&&room.id===displayedCamera.room){prepareCameraArt(path);return;}
+  const prepare=()=>Promise.all([path,...layers].map(prepareCameraArt)).then(results=>results.every(Boolean));
+  if(panel.open&&room.id===displayedCamera.room){prepare();return;}
   const moved=displayedCamera.room!==room.id;
   pendingCamera=snapshot;
   const change=++cameraChange;
@@ -492,10 +539,10 @@ function renderCamera(room){
   $('cameraFeedStatus').textContent='';
   $('cameraRoomTitle').textContent='';
   const delay=window.matchMedia('(prefers-reduced-motion: reduce)').matches?0:170;
-  const shutterFrame=!moved&&delay&&room.id==='engineering'&&state.operationsOpen?'assets/engineering-baked-opening.webp':'';
+  const shutterFrame=!moved&&delay&&room.id==='engineering'&&state.operationsOpen&&displayedCamera.path!==path?'assets/engineering-baked-opening.webp':'';
   if(delay)DeadboltAudio.cue('static');
   const wait=ms=>new Promise(resolve=>window.setTimeout(resolve,ms));
-  Promise.all([prepareCameraArt(path),wait(delay),shutterFrame&&prepareCameraArt(shutterFrame)]).then(async ([loaded,,shutterReady])=>{
+  Promise.all([prepare(),wait(delay),shutterFrame&&prepareCameraArt(shutterFrame)]).then(async ([loaded,,shutterReady])=>{
     if(change!==cameraChange||state.room!==room.id||state.ended)return;
     if(shutterReady&&loaded){
       $('roomArt').style.backgroundImage=`url("${shutterFrame}")`;
@@ -878,7 +925,7 @@ function mechanismFigure(kind,stage,description){
 const views={
   transferBus:transferView,loadMonitor:loadMonitorView,
   grate:()=>state.badge?'<p>The grate is empty. Drone R-7 recovered an access badge from beneath it.</p>':'<p>A loose grate covers a cable chase. The drone camera catches a metallic glint below it.</p><button data-act="take-badge">Lift grate with manipulator</button>',
-  locker:()=>!state.lockerUnlocked?`${mechanismFigure('locker','locked','Closed supply locker with amber badge reader')}<p>The locker reader requires a physical UFN badge. Examine the badge in drone cargo, select Use item, then return to this reader.</p>`:!state.cell?`${mechanismFigure('locker','open','Open supply locker containing three recoverable objects')}<p>The badge releases the latch. Inside are a spare power cell, a sealed service tag, and a polarising lens.</p><button data-act="take-locker">Recover locker contents</button>`:`${mechanismFigure('locker','empty','Open and empty supply locker')}<p>The locker is empty. Its recovered contents are in the drone cargo log.</p>`,
+  locker:()=>!state.lockerUnlocked?`${mechanismFigure('locker','locked','Closed supply locker with amber badge reader')}<p>The locker reader requires a physical UFN badge. Examine the badge in drone cargo, select Use item, then return to this reader.</p>`:!state.cell?`${mechanismFigure('locker','open','Open supply locker containing three recoverable objects')}<p>The badge releases the latch. Inside are a spare power cell, a service tag, and a polarising lens.</p><button data-act="take-locker">Recover locker contents</button>`:`${mechanismFigure('locker','empty','Open and empty supply locker')}<p>The locker is empty. Its recovered contents are in the drone cargo log.</p>`,
   engineeringReader:()=>state.engineeringOpen?'<p>The reader is green and the Engineering hatch is open. Use the left arrow to enter.</p>':'<p>The Engineering hatch is sealed. A small keycard reader beside the door still has power.</p>',
   habLog:()=>artifact('habLog'),
   shuttle:shuttleView,
@@ -907,7 +954,7 @@ function act(name,value,index){
   if(operateBus(name,value,index))return;
   if(operateInstrument(name,value,index))return;
   if(['rotate-pipe','breaker','toggle-hostile','release-clamps','open-tunnel'].includes(name))DeadboltAudio.cue('click');
-  if(['equip-item','take-badge','take-locker','peel-tag','open-cartridge'].includes(name))DeadboltAudio.cue('grab');
+  if(['equip-item','take-badge','take-locker','turn-service-tag','open-cartridge'].includes(name))DeadboltAudio.cue('grab');
   if(name==='power-mode'){setBattlePower(value);return;}
   if(name==='equip-item'&&itemInfo[value]?.usable&&state.found.includes(value)){
     if(itemUsed(value))return;
@@ -915,7 +962,8 @@ function act(name,value,index){
   }
   if(name==='take-badge'&&!state.badge){state.badge=true;record('badge');updateAfter('grate','Drone R-7 recovered a UFN access badge.');return;}
   if(name==='take-locker'&&state.lockerUnlocked&&!state.cell){state.cell=true;state.tag=true;state.lens=true;record('cell','tag','lens');updateAfter('locker','Drone cargo: power cell, sealed tag, and polarising lens.');return;}
-  if(name==='peel-tag'&&state.tag&&!state.strip){state.strip=true;record('strip');status('The service tag concealed a maintenance strip.');render();examineItem('tag',['strip']);return;}
+  if(name==='turn-service-tag'&&state.tag&&!state.strip){state.strip=true;record('strip');status('Bucket copied the writing on the back of the service tag.');render();examineItem('tag',['strip']);return;}
+  if(name==='read-service-tag'&&state.strip){examineItem('strip',[],true);return;}
   if(name==='open-cartridge'&&state.cartridge&&!state.relayKey){state.relayKey=true;record('relayKey','packet');status('The cartridge yielded a relay key and encrypted packet.');render();examineItem('cartridge',['relayKey','packet']);return;}
   if(name==='clear-sequence'){state.sequence=[];save();openObject(state.room==='engineering'?'reactor':'relay');return;}
   if(name==='breaker'&&state.cellInstalled&&state.strip&&!state.power){const answer=['C','A','B','D'];state.sequence.push(value);if(state.sequence[state.sequence.length-1]!==answer[state.sequence.length-1]){state.sequence=[];save();openObject('reactor');feedback('Cold-start breakers reset. Recheck the colour order and schematic.','error');return;}if(state.sequence.length===answer.length){state.sequence=[];state.power=true;record('powerSeal');updateAfter('reactor','Main power restored. The Operations hatch control is ready.');return;}save();openObject('reactor');return;}
@@ -971,10 +1019,10 @@ function solve(kind,value){
 const hintSteps=[
   ['badge',['The drone camera saw something metallic near the shuttle tunnel.','Inspect the loose floor grate in the shuttle bay.']],
   ['lockerUnlocked',['The badge is a usable cargo item.','Examine the badge in drone cargo, select Use item, then open the supply locker.']],
-  ['cell',['The open supply locker still has useful cargo.','Recover the power cell and sealed service tag from the locker.']],
+  ['cell',['The open supply locker still has useful cargo.','Recover the power cell and service tag from the locker.']],
   ['engineeringOpen',['The forward passage has a working badge reader.','Load the UFN badge, then select the Engineering badge reader beside the hatch in the Shuttle Bay.']],
   ['cellInstalled',['The power junction has an empty socket.','Examine the power cell in drone cargo, select Use item, then open the junction in engineering.']],
-  ['strip',['One cargo item can be taken apart.','Examine the sealed service tag in drone cargo and peel it open.']],
+  ['strip',['The service tag has two sides.','Examine the service tag in drone cargo and turn it over.']],
   ['power',['The breaker order is split between two records.','Maintenance colours are amber, blue, white, red. The schematic maps those to C, A, B, D.']],
   ['coolant',['Rotate the pipes to link IN and OUT through the central filter.','Start at middle-left, route through the top and central filter, then down and back up to middle-right.']],
   ['life',['The habitation log gives the safe output readings. The three controls affect more than one reading.','Target 21 / 18 / 101. Set Intake 4, Scrub 3, Vent 2.']],
