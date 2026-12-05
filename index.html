@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="items.css?v=receiver-1">
   <link rel="stylesheet" href="operations.css?v=exits-1">
   <link rel="stylesheet" href="terminal-shell.css?v=station-route-1">
-  <link rel="stylesheet" href="camera-targets.css?v=shuttle-model-1">
+  <link rel="stylesheet" href="camera-targets.css?v=briefing-preload-1">
 </head>
 <body class="crt-terminal">
   <div class="noise" aria-hidden="true"></div>
@@ -118,8 +118,12 @@
             <form id="loginForm" class="login-form">
               <label for="callsign">CALLSIGN</label>
               <input id="callsign" name="callsign" maxlength="18" value="UFN-OPERATOR" autocomplete="nickname">
-              <button class="primary" type="submit">Close briefing &amp; begin mission</button>
+              <button class="primary" type="submit" id="beginMission">Close briefing &amp; begin mission</button>
             </form>
+            <div class="mission-loading" id="missionLoading" hidden>
+              <span id="missionLoadingStatus" role="status"></span>
+              <progress id="missionLoadingProgress" aria-label="Mission assets loaded" max="100" value="0"></progress>
+            </div>
           </section>
         </div>
         <div class="receive-bottom"><span>UFN CENTRAL COMMAND</span><span>SECURE CHANNEL / SHUTTLE N-7</span></div>
@@ -259,8 +263,9 @@
   </dialog>
   <script src="briefing-cues.js?v=crew-take-1" defer></script>
   <script src="deadbolt-briefing.js?v=room-feed-1" defer></script>
-  <script src="deadbolt-audio.js?v=station-ambience-1" defer></script>
+  <script src="deadbolt-audio.js?v=briefing-preload-1" defer></script>
   <script src="attack-drone.js?v=ufn-name-1" defer></script>
-  <script src="game-v2.js?v=shuttle-model-1" defer></script>
+  <script src="mission-preload.js?v=1" defer></script>
+  <script src="game-v2.js?v=briefing-preload-1" defer></script>
 </body>
 </html>

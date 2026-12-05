@@ -87,6 +87,12 @@ const DeadboltAudio=(()=>{
     return radio;
   }
   function prepareBattle(){if(!muted)music??=track('attack-score.wav',.37,true);}
+  function prepareMission(){
+    if(muted)return [];
+    prepareBattle();
+    ambience??=track('station-ambience.ogg',.18,true);
+    return [ambience,music];
+  }
   function playAmbience(){
     if(scene!=='game'||muted||document.hidden)return;
     ambience??=track('station-ambience.ogg',.18,true);
@@ -143,5 +149,5 @@ const DeadboltAudio=(()=>{
       if(scene==='briefing'&&radio&&!radio.ended)radio.play().catch(()=>{});
     }
   }
-  return {unlock,cue,screen,briefing,prepareBattle,battlefield,battleEnded,toggle,background,isMuted:()=>muted};
+  return {unlock,cue,screen,briefing,prepareBattle,prepareMission,battlefield,battleEnded,toggle,background,isMuted:()=>muted};
 })();
