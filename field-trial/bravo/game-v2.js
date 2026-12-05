@@ -105,6 +105,14 @@ function feedback(message,type=''){
 }
 let inventoryKind='cargo';
 const librarySelection={clue:null,cargo:null};
+function updateItemScrollCue(){
+  const body=$('panelBody');
+  const cue=$('itemScrollCue');
+  const overflow=body.scrollHeight-body.clientHeight;
+  const show=panel.open&&panel.dataset.view==='item'&&body.clientHeight>0&&overflow>2;
+  cue.hidden=!show;
+  if(show)cue.textContent=overflow-body.scrollTop>2?'↓ More details below':'↑ Back to top';
+}
 function setPanel(kicker,title,body,view='object'){
   if(!panel.open||panel.dataset.view!==view||$('panelTitle').textContent!==title){$('evidenceDrawer').open=false;$('evidencePicker').value='';}
   panel.dataset.view=view;
@@ -131,6 +139,7 @@ function setPanel(kicker,title,body,view='object'){
   renderEvidence();
   if(!panel.open)panel.showModal();
   $('panelSaved').textContent=latestRecovery;
+  updateItemScrollCue();
 }
 function openInventory(kind='cargo',focusTab=false){
   if(!state.started||state.ended||state.battle?.status==='active')return;
@@ -366,7 +375,10 @@ function tagPreview(){
 function bindInventoryViewer(key){
   const viewer=document.querySelector?.('#panelBody model-viewer');
   if(!viewer)return;
-  viewer.addEventListener('load',()=>viewer.parentElement.classList.add('loaded'),{once:true});
+  viewer.addEventListener('load',()=>{
+    viewer.parentElement.classList.add('loaded');
+    updateItemScrollCue();
+  },{once:true});
   if(key==='tag')viewer.addEventListener('camera-change',()=>{
     if(!viewer.loaded||!panel.open||!viewer.isConnected||state.strip)return;
     const {theta,phi}=viewer.getCameraOrbit();
@@ -425,7 +437,7 @@ function examineItem(key,recovered=[],focusSelection=false){
   const opened=key==='tag'&&state.strip||key==='cartridge'&&state.relayKey;
   const action=item.action&&!opened?`<button data-act="${item.action}">${item.actionLabel}</button>`:'';
   const used=itemUsed(key);
-  const use=item.usable&&!used?`<button class="small-action" data-act="equip-item" data-value="${key}">${state.heldItem===key?'Remove from gripper':'Use item with drone gripper'}</button>`:'';
+  const use=item.usable&&!used?`<button type="button" class="item-use-action" data-act="equip-item" data-value="${key}">${state.heldItem===key?'Remove from gripper':'Use item with drone gripper'}</button>`:'';
   const body=key==='cartridge'&&state.relayKey?'The casing is open. A brass relay key and folded intercepted packet were recovered and logged.':key==='lens'&&state.chartRevealed?'The polarising lens is fitted to the drone camera. It exposed the sector chart markings.':key==='cell'&&state.cellInstalled?'The cell is installed at the engineering power junction.':key==='overrideKey'&&state.overrideApplied?'The key is inserted in the shuttle cradle.':item.body;
   const evidence=item.kind==='clue';
   inventoryKind=item.kind;
@@ -433,7 +445,7 @@ function examineItem(key,recovered=[],focusSelection=false){
   renderInventory();
   const contents=key==='tag'?tagPreview():evidence?transcript(key)||`<p>${body}</p>`:`${inventoryPreview(key)}<p>${body}</p>`;
   setPanel('R-7 “BUCKET” / FIELD LOG',evidence?'Clues':'Inventory',
-    `<h3 class="library-item-title" id="libraryItemTitle" tabindex="-1">${itemLabel(key)}</h3>${contents}${recovered.filter(clue=>key!=='tag'||clue!=='strip').map(artifact).join('')}${action}${use}${use?'<p class="gripper-help">Load the item, then select an object in the room to try it there.</p>':''}`,'item');
+    `<div class="library-item-heading"><h3 class="library-item-title" id="libraryItemTitle" tabindex="-1">${itemLabel(key)}</h3>${use}</div>${contents}${recovered.filter(clue=>key!=='tag'||clue!=='strip').map(artifact).join('')}${action}${use?'<p class="gripper-help">Load the item, then select an object in the room to try it there.</p>':''}`,'item');
   if(!evidence)bindInventoryViewer(key);
   if(focusSelection)document.querySelector?.('#inventory [data-item="'+key+'"]')?.focus();
   if(recovered.length)$('libraryItemTitle').focus?.();
@@ -1326,6 +1338,15 @@ $('aimAssist').addEventListener('change',event=>{
   recordCheckpoints();
 });
 document.addEventListener('click',event=>{const item=event.target.closest('[data-item]');if(item){examineItem(item.dataset.item,[],true);return;}const object=event.target.closest('[data-object]');if(object){openObject(object.dataset.object);return;}const action=event.target.closest('[data-act]');if(action){act(action.dataset.act,action.dataset.value,action.dataset.index);return;}});
+$('panelBody').addEventListener('scroll',updateItemScrollCue);
+$('panelBody').addEventListener('load',updateItemScrollCue,true);
+if(typeof ResizeObserver==='function')new ResizeObserver(updateItemScrollCue).observe($('panelBody'));
+$('itemScrollCue').addEventListener('click',()=>{
+  const body=$('panelBody');
+  if(body.scrollHeight-body.clientHeight-body.scrollTop<=2)body.scrollTop=0;
+  else body.scrollTop+=Math.max(40,body.clientHeight*.85);
+  updateItemScrollCue();
+});
 panel.addEventListener('close',()=>{
   if(state.started&&!state.ended&&state.battle?.status!=='active'&&!panel.open&&!$('game').classList.contains('hidden')){
     renderCamera(rooms.find(room=>room.id===state.room));
