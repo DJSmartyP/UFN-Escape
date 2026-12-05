@@ -1,5 +1,6 @@
 /* Warm the same assets the mission actually requests, without delaying the radio. */
 const DeadboltPreload=(()=>{
+  const models=['service-tag','badge','power-cell','polarising-lens','override-key','cartridge-closed-model','cartridge-open-model'];
   const images=[
     'camera-bay-grate-closed.webp','camera-bay-locker-open.webp','camera-bay-locker-empty.webp',
     'shuttle-bay-model-clamps-free.webp','shuttle-bay-model-launch-ready.webp',
@@ -9,7 +10,7 @@ const DeadboltPreload=(()=>{
     ...['ufn-attack-drone','scout-fleet','raider-fleet','bomber-fleet','decoy-fleet'].map(name=>`ships/${name}.webp`),
     ...['paper','sticky','official','metal'].map(name=>`documents/${name}.webp`),
     ...['inspect','badge','cell','lens','key'].map(name=>`cursors/${name}.png`),
-    ...['service-tag-sealed','cartridge-sealed','cartridge-open','chart-obscured','chart-revealed'].map(name=>`items/${name}.webp`),
+    ...['service-tag-sealed','chart-obscured','chart-revealed',...models.slice(1)].map(name=>`items/${name}.webp`),
     ...['locker-locked','locker-open','locker-empty','reactor-empty','reactor-installed','reactor-online',
       'shuttle-locked','shuttle-keyed','shuttle-clamps-free','shuttle-tunnel-open','cipher-wheel'].map(name=>`mechanisms/${name}.webp`)
   ].map(file=>`assets/${file}`);
@@ -49,7 +50,7 @@ const DeadboltPreload=(()=>{
     if(ready)return ready;
     const queue=[...new Set([...cameraImages,...images])].map(url=>()=>loadImage(url));
     queue.splice(cameraImages.length,0,...DeadboltAudio.prepareMission().map(media=>()=>loadAudio(media)));
-    if(location.protocol!=='file:')queue.push(()=>download('vendor/model-viewer.min.js'),()=>download('assets/items/service-tag.glb'));
+    if(location.protocol!=='file:')queue.push(()=>download('vendor/model-viewer.min.js'),...models.map(name=>()=>download(`assets/items/${name}.glb`)));
     const total=queue.length;
     let completed=0,failed=0;
     onProgress({completed,total,failed});

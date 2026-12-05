@@ -16,7 +16,7 @@
   <link rel="stylesheet" href="items.css?v=receiver-1">
   <link rel="stylesheet" href="operations.css?v=exits-1">
   <link rel="stylesheet" href="field-trial/bravo/terminal-shell.css?v=shuttle-model-1">
-  <link rel="stylesheet" href="camera-targets.css?v=briefing-preload-1">
+  <link rel="stylesheet" href="camera-targets.css?v=bucket-profile-1">
 </head>
 <body class="crt-terminal" data-engineering-model="baked">
   <div class="noise" aria-hidden="true"></div>
@@ -66,7 +66,7 @@
             </blockquote></div>
             <div class="briefing-actions"><button type="button" id="replayBriefing" class="secondary">Replay transmission</button><button type="button" id="revealBriefing" class="secondary" hidden>Show full message</button></div>
           </div>
-          <figure class="crt-plot">
+          <figure class="crt-plot crt-plot--drone">
             <figcaption><span>// UFN DEADBOLT</span><span>N-7 · FEED ACTIVE</span></figcaption>
             <svg class="crt-map" viewBox="0 0 640 330" role="img" aria-label="Tactical display of UFN Deadbolt, the docked shuttle, and unidentified contacts">
               <defs>
@@ -103,6 +103,14 @@
                 <text x="48" y="72" opacity=".7">LOCAL SECTOR</text>
               </g>
             </svg>
+            <div class="briefing-drone" role="group" aria-labelledby="briefingDroneName">
+              <div class="briefing-drone-image"><img src="assets/ships/ufn-attack-drone.webp" width="256" height="171" alt="Overhead view of a compact drone with twin thrusters and a forward-mounted cannon"></div>
+              <div class="briefing-drone-id">
+                <span>UFN REMOTE DRONE</span>
+                <strong id="briefingDroneName">R-7 “Bucket”</strong>
+              </div>
+              <span class="briefing-drone-status">STANDBY</span>
+            </div>
             <div class="receive-audio" aria-hidden="true"><span>VOICE CHANNEL</span><div id="briefingSignal" class="receive-signal"></div></div>
           </figure>
         </div>
@@ -113,7 +121,7 @@
           </section>
           <section class="crt-status-cell" aria-label="Extraction status">
             <h3>// Extraction</h3>
-            <div class="terminal-log"><span>&gt; TELEPORT: JAMMED</span><span>&gt; UFN SHIP ETA: &gt; 60 MIN</span><span>&gt; R-7 “BUCKET”: STANDBY</span></div>
+            <div class="terminal-log"><span>&gt; TELEPORT: JAMMED</span><span>&gt; UFN SHIP ETA: &gt; 60 MIN</span></div>
           </section>
           <section class="crt-status-cell crt-command" aria-label="Operator commands">
             <h3>// Operator input</h3>
@@ -180,6 +188,7 @@
               <div class="camera-overlay" aria-hidden="true"></div>
               <div id="hotspots"></div>
               <span class="room-index" id="roomIndex">01 / 04</span>
+              <div class="pickup-preview" id="cameraPickup" aria-hidden="true" hidden></div>
               <div class="camera-transition" id="cameraTransition">
                 <div class="camera-snow" aria-hidden="true"></div>
                 <div class="camera-room-title" role="status"><span id="cameraFeedStatus"></span><strong id="cameraRoomTitle"></strong></div>
@@ -194,7 +203,7 @@
           <div class="room-footer"><span><i class="pulse"></i> // CAMERA LOG</span><span id="eventLine">Internal power failure detected.</span></div>
           <div class="inventory-deck">
             <div class="inventory-deck-controls"><button id="openEvidence" class="secondary" type="button" aria-haspopup="dialog" aria-controls="panel">Clues <span id="clueCount" aria-hidden="true">0</span></button><button id="openInventory" class="secondary" type="button" aria-haspopup="dialog" aria-controls="panel">Inventory <span id="inventoryCount" aria-hidden="true">0</span></button><p id="gripperStatus" class="gripper-status">Gripper empty</p></div>
-            <p class="saved-notice" id="savedNotice" role="status"></p>
+            <p class="recovery-announcement" id="savedNotice" role="status"></p>
           </div>
         </div>
         <aside class="sidebar">
@@ -249,8 +258,9 @@
   </dialog>
 
   <dialog id="panel" aria-labelledby="panelTitle">
-    <div class="panel-head"><div><span class="eyebrow gold" id="panelKicker"></span><h2 id="panelTitle" tabindex="-1"></h2></div><div class="panel-actions"><button class="sound-toggle" id="panelSoundToggle" type="button" aria-label="Mute sound" aria-pressed="false">◖))</button><button id="closePanel" class="close" type="button" aria-label="Close panel">×</button></div></div>
-    <p class="saved-notice panel-saved" id="panelSaved" role="status"></p>
+    <div class="panel-head" id="panelPickupHeader"><div><span class="eyebrow gold" id="panelKicker"></span><h2 id="panelTitle" tabindex="-1"></h2></div><div class="panel-actions"><button class="sound-toggle" id="panelSoundToggle" type="button" aria-label="Mute sound" aria-pressed="false">◖))</button><button id="closePanel" class="close" type="button" aria-label="Close panel">×</button></div></div>
+    <p class="recovery-announcement" id="panelSaved" role="status"></p>
+    <div class="pickup-preview" id="panelPickup" aria-hidden="true" hidden></div>
     <p id="panelFeedback" class="feedback" role="status"></p>
     <div id="libraryTabs" class="library-tabs" role="tablist" aria-label="Drone records" hidden>
       <button id="clueTab" type="button" role="tab" aria-controls="panelWorkspace" aria-selected="false" tabindex="-1">Clues</button>
@@ -275,7 +285,7 @@
   <script src="deadbolt-briefing.js?v=room-feed-1" defer></script>
   <script src="deadbolt-audio.js?v=briefing-preload-1" defer></script>
   <script src="attack-drone.js?v=ufn-name-1" defer></script>
-  <script src="mission-preload.js?v=1" defer></script>
-  <script src="field-trial/bravo/game-v2.js?v=briefing-preload-1" defer></script>
+  <script src="mission-preload.js?v=inventory-models-1" defer></script>
+  <script src="field-trial/bravo/game-v2.js?v=inventory-models-1" defer></script>
 </body>
 </html>

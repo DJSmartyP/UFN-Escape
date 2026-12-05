@@ -143,8 +143,8 @@ function openInventory(kind='cargo',focusTab=false){
   }
   $(focusTab?(kind==='clue'?'clueTab':'cargoTab'):'panelTitle').focus?.();
 }
-function start(){const name=$('callsign').value.trim().slice(0,18)||'UFN-OPERATOR';state=blankState();latestRecovery='';state.operator=name;state.started=true;state.startedAt=Date.now();state.deadline=state.startedAt+LIMIT_MS;recordCheckpoints();show('game');DeadboltAudio.cue('connect');render();}
-function restart(){if(state.started&&!state.ended&&!confirm('Restart the mission and clear all drone progress?'))return;state=blankState();latestRecovery='';recordCheckpoints();if(panel.open)panel.close();show('intro');}
+function start(){const name=$('callsign').value.trim().slice(0,18)||'UFN-OPERATOR';state=blankState();latestRecovery='';clearPickup();state.operator=name;state.started=true;state.startedAt=Date.now();state.deadline=state.startedAt+LIMIT_MS;recordCheckpoints();show('game');DeadboltAudio.cue('connect');render();}
+function restart(){if(state.started&&!state.ended&&!confirm('Restart the mission and clear all drone progress?'))return;state=blankState();latestRecovery='';clearPickup();recordCheckpoints();if(panel.open)panel.close();show('intro');}
 function elapsedLabel(ms){
   const seconds=Math.max(0,Math.floor(ms/1000));
   return `${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}`;
@@ -275,8 +275,49 @@ function record(...keys){
   state.found.push(...added);
   DeadboltAudio.cue('save');
   recordCheckpoints();
-  latestRecovery='Last saved: '+added.map(key=>itemLabel(key)+' → '+(itemInfo[key].kind==='cargo'?'cargo':'evidence log')).join(' · ');
+  latestRecovery='Collected: '+added.map(key=>itemLabel(key)+' → '+(itemInfo[key].kind==='cargo'?'Inventory':'Clues')).join(' · ');
   renderInventory();
+  pulseRecovery(added);
+  showPickup(added.filter(key=>itemInfo[key].kind==='cargo'));
+}
+const recoveryPulses=new Map();
+let pickupTimer=0;
+function pulseRecovery(added){
+  if(typeof window==='undefined')return;
+  const targets=new Set(['panelPickupHeader']);
+  for(const key of added){
+    const clue=itemInfo[key].kind==='clue';
+    targets.add(clue?'openEvidence':'openInventory');
+    targets.add(clue?'clueTab':'cargoTab');
+  }
+  for(const id of targets){
+    const element=$(id);
+    window.clearTimeout(recoveryPulses.get(id));
+    element.classList.remove('recovery-pulse');
+    void element.offsetWidth;
+    element.classList.add('recovery-pulse');
+    recoveryPulses.set(id,window.setTimeout(()=>{
+      element.classList.remove('recovery-pulse');
+      recoveryPulses.delete(id);
+    },1900));
+  }
+}
+function clearPickup(){
+  if(typeof window!=='undefined')window.clearTimeout(pickupTimer);
+  for(const id of ['cameraPickup','panelPickup']){
+    $(id).hidden=true;
+    $(id).innerHTML='';
+  }
+}
+function showPickup(keys){
+  if(!keys.length||typeof window==='undefined')return;
+  clearPickup();
+  const items=keys.map(key=>`<div class="pickup-item">${itemThumb(key)}<span>${itemLabel(key)}</span></div>`).join('');
+  for(const id of ['cameraPickup','panelPickup']){
+    $(id).innerHTML=`<span class="pickup-heading">Added to inventory</span><div class="pickup-items">${items}</div>`;
+    $(id).hidden=false;
+  }
+  pickupTimer=window.setTimeout(clearPickup,4200);
 }
 function itemLabel(key){
   if(key==='tag')return 'Service tag';
@@ -287,9 +328,8 @@ function itemLabel(key){
   return itemInfo[key]?.label||key;
 }
 function itemImage(key){
-  const file=key==='cartridge'?`cartridge-${state.relayKey?'open':'sealed'}.webp`:key==='chart'?'chart-revealed.webp':null;
-  const marks=key==='chart'?'<span class="sector-mark north">N 2</span><span class="sector-mark east">E 7</span><span class="sector-mark south">S 4</span><span class="sector-mark west">W 9</span>':'';
-  return file?`<figure class="inspection-art"><img src="assets/items/${file}" alt="${itemLabel(key)} close-up">${marks}<figcaption>DRONE R-7 / MAGNIFIED OBJECT FEED</figcaption></figure>`:'';
+  if(key!=='chart')return '';
+  return `<figure class="inspection-art"><img src="assets/items/chart-revealed.webp" alt="${itemLabel(key)} close-up"><span class="sector-mark north">N 2</span><span class="sector-mark east">E 7</span><span class="sector-mark south">S 4</span><span class="sector-mark west">W 9</span><figcaption>DRONE R-7 / MAGNIFIED OBJECT FEED</figcaption></figure>`;
 }
 let tagViewerModule;
 function tagPreview(){
@@ -302,17 +342,29 @@ function tagPreview(){
       field-of-view="28deg" environment-image="neutral"></model-viewer>
     </div>${reverse?'<button type="button" data-act="read-service-tag">Read saved clue</button>':'<p>Drag to rotate, or use the button to turn it over.</p><button type="button" data-act="turn-service-tag">Turn tag over</button>'}`;
 }
-function bindTagViewer(){
-  const viewer=document.querySelector?.('#serviceTagModel');
+function bindInventoryViewer(key){
+  const viewer=document.querySelector?.('#panelBody model-viewer');
   if(!viewer)return;
   viewer.addEventListener('load',()=>viewer.parentElement.classList.add('loaded'),{once:true});
-  viewer.addEventListener('camera-change',()=>{
+  if(key==='tag')viewer.addEventListener('camera-change',()=>{
     if(!viewer.loaded||!panel.open||!viewer.isConnected||state.strip)return;
     const {theta,phi}=viewer.getCameraOrbit();
     const angle=Math.abs(Math.atan2(Math.sin(theta),Math.cos(theta)));
     if(angle>2.6&&Math.abs(phi-Math.PI/2)<.49)act('turn-service-tag');
   });
   tagViewerModule??=import(new URL('vendor/model-viewer.min.js',document.baseURI)).catch(()=>{tagViewerModule=null;});
+}
+function inventoryModel(key){
+  if(key==='cartridge')return state.relayKey?'cartridge-open-model':'cartridge-closed-model';
+  return {badge:'badge',cell:'power-cell',lens:'polarising-lens',overrideKey:'override-key'}[key];
+}
+function inventoryPreview(key){
+  const model=inventoryModel(key);
+  return `<figure class="tag-inspection inventory-model" aria-label="Inspect ${itemLabel(key)}">
+    <img class="inventory-model-still" src="assets/items/${model}.webp" alt="${itemLabel(key)}">
+    <model-viewer src="assets/items/${model}.glb" alt="${itemLabel(key)}" camera-controls disable-pan
+      touch-action="pan-y" interaction-prompt="none" camera-orbit="22deg 67deg auto" environment-image="neutral"></model-viewer>
+    </figure><p class="inventory-model-help">Drag to rotate the item.</p>`;
 }
 const finalUse={
   badge:()=>state.lockerUnlocked&&state.engineeringOpen,
@@ -329,10 +381,8 @@ const finalUse={
 };
 function itemUsed(key){return Boolean(finalUse[key]?.());}
 function itemThumb(key){
-  const file=key==='tag'?'service-tag-sealed.webp':key==='cartridge'?`cartridge-${state.relayKey?'open':'sealed'}.webp`:key==='chart'?'chart-revealed.webp':null;
-  const cursor={badge:'badge',cell:'cell',lens:'lens',overrideKey:'key'}[key];
-  return file?`<img class="item-thumb" src="assets/items/${file}" alt="">`:
-    cursor?`<img class="item-thumb" src="assets/cursors/${cursor}.png" alt="">`:'';
+  const file=key==='tag'?'service-tag-sealed':key==='chart'?'chart-revealed':inventoryModel(key);
+  return file?`<img class="item-thumb" src="assets/items/${file}.webp" alt="">`:'';
 }
 function renderInventory(){
   const visible=state.found.filter(key=>!itemUsed(key));
@@ -343,7 +393,7 @@ function renderInventory(){
   $('gripperStatus').textContent=state.heldItem?'Gripper loaded: '+itemLabel(state.heldItem)+'. Select a room object.':'Gripper empty';
   const cursor=state.heldItem||'inspect';
   $('room').dataset.cursor=cursor;
-  $('savedNotice').textContent=latestRecovery;
+  if($('savedNotice').textContent!==latestRecovery)$('savedNotice').textContent=latestRecovery;
   const showingClues=inventoryKind==='clue';
   const shown=showingClues?clues:cargo;
   $('inventory').innerHTML=shown.length?shown.map(key=>`<button class="${state.heldItem===key?'held':''}" type="button" data-item="${key}" aria-pressed="${key===librarySelection[inventoryKind]}">${itemThumb(key)}<span>${itemLabel(key)}${state.heldItem===key?' · IN GRIPPER':''}</span></button>`).join(''):'';
@@ -359,10 +409,10 @@ function examineItem(key,recovered=[],focusSelection=false){
   inventoryKind=item.kind;
   librarySelection[inventoryKind]=key;
   renderInventory();
-  const contents=key==='tag'?tagPreview():evidence?transcript(key)||`<p>${body}</p>`:`${itemImage(key)}${transcript(key)||`<p>${body}</p>`}`;
+  const contents=key==='tag'?tagPreview():evidence?transcript(key)||`<p>${body}</p>`:`${inventoryPreview(key)}<p>${body}</p>`;
   setPanel('R-7 “BUCKET” / FIELD LOG',evidence?'Clues':'Inventory',
     `<h3 class="library-item-title" id="libraryItemTitle" tabindex="-1">${itemLabel(key)}</h3>${contents}${recovered.filter(clue=>key!=='tag'||clue!=='strip').map(artifact).join('')}${action}${use}${use?'<p class="gripper-help">Load the item, then select an object in the room to try it there.</p>':''}`,'item');
-  if(key==='tag')bindTagViewer();
+  if(!evidence)bindInventoryViewer(key);
   if(focusSelection)document.querySelector?.('#inventory [data-item="'+key+'"]')?.focus();
   if(recovered.length)$('libraryItemTitle').focus?.();
 }
@@ -485,25 +535,26 @@ function renderCamera(room){
   const prepare=()=>Promise.all([path,...layers].map(prepareCameraArt)).then(results=>results.every(Boolean));
   if(panel.open&&room.id===displayedCamera.room){prepare();return;}
   const moved=displayedCamera.room!==room.id;
+  const openedRoom=!moved&&rooms.find(next=>roomGates[next.id]?.art===path&&displayedCamera.path!==path);
   pendingCamera=snapshot;
   const change=++cameraChange;
   const transition=$('cameraTransition');
   transition.dataset.phase='';
-  transition.dataset.announce=moved?'room':'';
+  transition.dataset.announce=moved||openedRoom?'room':'';
   void transition.offsetWidth;
   transition.dataset.phase='linking';
   $('cameraLink').textContent='LINKING';
   $('cameraFeedStatus').textContent='';
   $('cameraRoomTitle').textContent='';
-  const delay=window.matchMedia('(prefers-reduced-motion: reduce)').matches?0:170;
-  if(delay)DeadboltAudio.cue('static');
+  const delay=1500;
+  DeadboltAudio.cue('static');
   Promise.all([prepare(),new Promise(resolve=>window.setTimeout(resolve,delay))]).then(([loaded])=>{
     if(change!==cameraChange||state.room!==room.id||state.ended)return;
     applyCamera(snapshot);
     pendingCamera=null;
     $('cameraLink').textContent=loaded?'LIVE':'SIGNAL LOST';
-    $('cameraFeedStatus').textContent=moved&&loaded?'FEED ONLINE':loaded?'':'FEED UNAVAILABLE';
-    $('cameraRoomTitle').textContent=moved?room.name:'';
+    $('cameraFeedStatus').textContent=!loaded?'FEED UNAVAILABLE':moved?'FEED ONLINE':openedRoom?'ACCESS OPEN':'';
+    $('cameraRoomTitle').textContent=moved?room.name:openedRoom?.name||'';
     if(!loaded)transition.dataset.announce='room';
     transition.dataset.phase='linked';
   });
