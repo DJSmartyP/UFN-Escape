@@ -52,27 +52,29 @@
 .share-card-feedback:empty{display:none}
 
 .mission-recruitment{
+  --recruit-gold:#d8ad61;
+  --recruit-ink:#101b2b;
   overflow:hidden;
-  border-top:3px solid #d8ad61;background:#07140f;
-  color:#dbeedb;
+  border-top:3px solid var(--recruit-gold);background:#101f34;
+  color:#e2e9f4;
 }
 .recruitment-art{
-  border-right:1px solid #4d7957;
-  background:linear-gradient(0deg,#06130e55,transparent 65%),url('assets/ufn-missions.webp') 28% 60%/cover no-repeat;
+  border-right:1px solid #987841;
+  background:linear-gradient(0deg,#080f2155,transparent 65%),url('assets/ufn-missions.webp') 28% 60%/cover no-repeat;
 }
 .recruitment-copy{min-width:0;padding-block:clamp(9px,1.45vw,17px)}
-.mission-recruitment .eyebrow{color:#9bcf9b;font:600 10px/1.1 var(--debrief-mono);letter-spacing:.09em}
-.mission-recruitment h2{margin:3px 0;color:#d1f5c1;font:700 clamp(15px,1.9vw,25px)/1.15 var(--debrief-heading)}
-.crt-terminal .ending-card .mission-recruitment p{margin:0;font:600 clamp(12px,1.25vw,16px)/1.2 var(--debrief-copy);color:#dae8d9}
+.mission-recruitment .eyebrow{color:var(--recruit-gold);font:600 10px/1.1 var(--debrief-mono);letter-spacing:.09em}
+.mission-recruitment h2{margin:3px 0;color:#f3cf80;font:700 clamp(15px,1.9vw,25px)/1.15 var(--debrief-heading)}
+.crt-terminal .ending-card .mission-recruitment p{margin:0;font:600 clamp(12px,1.25vw,16px)/1.2 var(--debrief-copy);color:inherit}
 .recruitment-links{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
 .recruitment-links a{
   display:inline-flex;align-items:center;min-height:36px;padding:5px 10px;
-  border:1px solid #85ad7c;color:#e0f5da;background:#09170fe8;
+  border:1px solid var(--recruit-gold);color:#f3cf80;background:#162841;
   font:600 14px/1.2 var(--debrief-copy);text-decoration:none;
 }
-.recruitment-links a:first-child{color:#0d1a10;background:#b3df9e}
-.recruitment-links a:hover{border-color:#d4f0c9;color:#0d1a10;background:#d4f0c9}
-.recruitment-links a:focus-visible{outline:2px solid #e9ecac;outline-offset:2px}
+.recruitment-links a:first-child{color:var(--recruit-ink);background:var(--recruit-gold)}
+.recruitment-links a:hover{border-color:#f7dd9f;color:var(--recruit-ink);background:#f7dd9f}
+.recruitment-links a:focus-visible{outline:2px solid #ffdfa0;outline-offset:2px}
 
 @media(min-height:546px){
   .crt-terminal #ending[data-outcome=lost] .ending-report h1{font-size:clamp(23px,2.8vw,46px)}
