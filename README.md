@@ -1,6 +1,6 @@
 # Operation Deadbolt
 
-A browser escape room set on UFN Deadbolt, a derelict security station. You are trapped inside a docked shuttle. Operate maintenance drone R-7 “Bucket”, restore the station, repel the Ghost attack, and launch manually before UFN Deadbolt self-destructs.
+A 60-minute space adventure set in the world of the UFN. You’re locked inside a shuttle aboard UFN Deadbolt, a derelict security station. Operate maintenance drone R-7 “Bucket”, restore the station, repel the Ghost attack, and launch manually before UFN Deadbolt self-destructs.
 
 Play: https://djsmartyp.github.io/UFN-Escape/
 
