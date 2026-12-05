@@ -6,7 +6,7 @@ Play: https://djsmartyp.github.io/UFN-Escape/
 
 The game runs entirely in the browser. Progress is saved locally on the device. No account or installation is required.
 
-Use the on-screen arrows (or left/right arrow keys) to move between rooms. Open Inventory below the camera to examine cargo. Load usable cargo into the gripper, then select the object in the camera feed. Open Evidence Log to reread recovered clues.
+Use the on-screen arrows or left/right arrow keys to move between rooms. The arrows follow the exits as seen by Bucket’s camera. Open Inventory below the camera to examine cargo. Load usable cargo into the gripper, then select the object in the camera feed. Open Evidence Log to reread recovered clues.
 
 Close the Central Command briefing to begin the 60-minute countdown. Use the Evidence Log inside puzzle panels to consult an active clue alongside the controls. During the Ghost attack, pilot a separate UFN Attack Drone with the arrow keys, WASD, or touch steering. Hold Fire or enable Auto-fire, dodge enemy bolts, and route power between shield repair and battery recharge.
 

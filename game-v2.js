@@ -65,6 +65,13 @@ const roomGates={
     detail:'The security panel is waiting for the emergency warning. Route and decode the intercepted packet in Operations.'}
 };
 const exitGates=Object.fromEntries(Object.values(roomGates).map(gate=>[gate.object,gate]));
+// Offsets in the mission route, as seen from each room's fixed camera angle.
+const cameraExits={
+  bay:{left:1},
+  engineering:{left:-1,right:1},
+  operations:{left:1,right:-1},
+  defense:{right:-1}
+};
 const roomAvailable=room=>!roomGates[room.id]||state[roomGates[room.id].flag];
 const timingStages=[['engineeringOpen','Engineering opened'],['power','Main power'],['operationsOpen','Operations opened'],['sensors','Sensors aligned'],['defenseOpen','Defense opened'],['defense','Perimeter clear']];
 const save = () => {
@@ -339,16 +346,21 @@ function renderHotspot(key){
   </button>`;
 }
 
-function render(){if(!state.started||state.ended)return;tick();const index=Math.max(0,rooms.findIndex(room=>room.id===state.room&&roomAvailable(room)));const current=rooms[index];state.room=current.id;$('roomDeck').textContent=current.deck;$('roomName').textContent=current.name;$('roomDescription').textContent=current.description;$('roomIndex').textContent=`${String(index+1).padStart(2,'0')} / ${String(rooms.length).padStart(2,'0')}`;$('room').className=`room room-${current.id}`;$('room').setAttribute('aria-label',current.name);renderCamera(current);$('prevRoom').disabled=index===0;$('prevRoom').setAttribute('aria-label',index===0?'No previous room':`Go to ${rooms[index-1].name}`);renderRoute(index);$('hotspots').innerHTML=current.objects.map(renderHotspot).join('');$('stationStatus').textContent=restored()?'RESTORED':state.power?'PARTIAL POWER':'OFFLINE';$('threatStatus').textContent=state.defense?'REPELLED':state.battle?.status==='active'?'ENGAGED':state.sensors?'GHOST CONTACTS':'UNKNOWN';$('operatorName').textContent=state.operator;$('eventLine').textContent=state.message;$('objectiveText').textContent=restored()?state.overrideApplied?'Set the four launch ports and use the manual launch relay.':'Return to the shuttle bay and fit the mechanical override key to the shuttle cradle.':state.armed?'Run the defense encounter to protect the shuttle corridor.':state.sensors?'Ghost contacts inbound. Verify their identities and arm the defense grid.':!state.badge?'Select a marker in the camera feed to inspect it with Bucket.':'Search station records and restore the drone-accessible systems.';$('checklist').innerHTML=checklist.map(([key,label])=>`<li class="${state[key]?'done':''}">${label}</li>`).join('');renderInventory();}
+function render(){if(!state.started||state.ended)return;tick();const index=Math.max(0,rooms.findIndex(room=>room.id===state.room&&roomAvailable(room)));const current=rooms[index];state.room=current.id;$('roomDeck').textContent=current.deck;$('roomName').textContent=current.name;$('roomDescription').textContent=current.description;$('roomIndex').textContent=`${String(index+1).padStart(2,'0')} / ${String(rooms.length).padStart(2,'0')}`;$('room').className=`room room-${current.id}`;$('room').setAttribute('aria-label',current.name);renderCamera(current);renderRoute(index);$('hotspots').innerHTML=current.objects.map(renderHotspot).join('');$('stationStatus').textContent=restored()?'RESTORED':state.power?'PARTIAL POWER':'OFFLINE';$('threatStatus').textContent=state.defense?'REPELLED':state.battle?.status==='active'?'ENGAGED':state.sensors?'GHOST CONTACTS':'UNKNOWN';$('operatorName').textContent=state.operator;$('eventLine').textContent=state.message;$('objectiveText').textContent=restored()?state.overrideApplied?'Set the four launch ports and use the manual launch relay.':'Return to the shuttle bay and fit the mechanical override key to the shuttle cradle.':state.armed?'Run the defense encounter to protect the shuttle corridor.':state.sensors?'Ghost contacts inbound. Verify their identities and arm the defense grid.':!state.badge?'Select a marker in the camera feed to inspect it with Bucket.':'Search station records and restore the drone-accessible systems.';$('checklist').innerHTML=checklist.map(([key,label])=>`<li class="${state[key]?'done':''}">${label}</li>`).join('');renderInventory();}
 function renderRoute(index){
-  const next=rooms[index+1];
-  const locked=next&&!roomAvailable(next);
-  if(next&&!locked)prepareCameraArt(cameraArt(next));
-  if(locked)prepareCameraArt(roomGates[next.id].art);
-  $('nextRoom').disabled=!next||locked;
-  $('nextRoom').title=locked?'Operate the '+names[roomGates[next.id].object]+' in the camera feed.':'';
-  $('nextRoom').setAttribute('aria-label',locked?'Forward passage locked':next?'Go to '+next.name:'No next room');
-  $('nextRoomLabel').textContent=locked?'LOCKED':'NEXT';
+  const exits=cameraExits[rooms[index].id];
+  for(const side of ['left','right']){
+    const offset=exits[side];
+    const destination=offset?rooms[index+offset]:null;
+    const locked=destination&&!roomAvailable(destination);
+    if(locked)prepareCameraArt(roomGates[destination.id].art);
+    else if(destination)prepareCameraArt(cameraArt(destination));
+    const button=$(side+'Room');
+    button.disabled=!destination||locked;
+    button.title=locked?'Operate the '+names[roomGates[destination.id].object]+' in the camera feed.':destination?.name||'';
+    button.setAttribute('aria-label',locked?'Locked exit on the '+side:destination?'Go to '+destination.name:'No exit on the '+side);
+    $(side+'RoomLabel').textContent=locked?'LOCKED':offset===1?'ENTER':offset===-1?'RETURN':'';
+  }
   $('roomRoute').innerHTML=rooms.map((room,i)=>{
     if(!roomAvailable(room))return '<span class="route-node sealed" aria-label="Undiscovered area">Sealed</span>';
     const current=i===index;
@@ -443,6 +455,10 @@ function moveRoom(offset){
   save();
   render();
 }
+function moveFromCamera(side){
+  const offset=cameraExits[state.room]?.[side];
+  if(offset)moveRoom(offset);
+}
 
 function pipePorts(index){const rot=state.pipes[index]%4;const base=pipeTypes[index]==='straight'?[0,2]:[0,1];return base.map(port=>(port+rot)%4);}
 function pipeSymbol(index){const rot=state.pipes[index]%4;return pipeTypes[index]==='straight'?(rot%2?'─':'│'):['└','┌','┐','┘'][rot];}
@@ -453,7 +469,7 @@ function applyHeldItem(key){
   if(state.heldItem==='badge'&&key==='engineeringReader'&&!state.engineeringOpen){
     state.engineeringOpen=true;
     state.heldItem=null;
-    status('Badge accepted. Engineering hatch open. Use Next to enter.');
+    status('Badge accepted. Select the open hatch or the left arrow to enter Engineering.');
     render();
     return 'Engineering hatch unlocked.';
   }
@@ -490,7 +506,8 @@ function operateHatch(key,room,gate){
   }
   state[gate.flag]=true;
   DeadboltAudio.cue('success');
-  status(names[key]+' open. Select the doorway or use Next to enter.');
+  const side=cameraExits[room.id].left===1?'left':'right';
+  status(names[key]+' open. Select the doorway or the '+side+' arrow to enter.');
   render();
   document.querySelector?.('#hotspots [data-object="'+key+'"]')?.focus();
 }
@@ -506,7 +523,7 @@ function openObject(key){
   if(clue)record(clue);
   const applied=applyHeldItem(key);
   DeadboltAudio.cue(applied?'grab':'inspect');
-  if(key==='engineeringReader'&&applied){$('nextRoom').focus?.();return;}
+  if(key==='engineeringReader'&&applied){$('leftRoom').focus?.();return;}
   setPanel(room.deck,names[key],views[key]()+ (key==='shuttle'?artifact('cradlePlate'):''));
   if(key==='sensors')updateSensorInstrument();
   if(applied)feedback(applied,'success');
@@ -726,7 +743,7 @@ function mechanismFigure(kind,stage,description){
 const views={
   grate:()=>state.badge?'<p>The grate is empty. Drone R-7 recovered an access badge from beneath it.</p>':'<p>A loose grate covers a cable chase. The drone camera catches a metallic glint below it.</p><button data-act="take-badge">Lift grate with manipulator</button>',
   locker:()=>!state.lockerUnlocked?`${mechanismFigure('locker','locked','Closed supply locker with amber badge reader')}<p>The locker reader requires a physical UFN badge. Examine the badge in drone cargo, select Use item, then return to this reader.</p>`:!state.cell?`${mechanismFigure('locker','open','Open supply locker containing three recoverable objects')}<p>The badge releases the latch. Inside are a spare power cell, a sealed service tag, and a polarising lens.</p><button data-act="take-locker">Recover locker contents</button>`:`${mechanismFigure('locker','empty','Open and empty supply locker')}<p>The locker is empty. Its recovered contents are in the drone cargo log.</p>`,
-  engineeringReader:()=>state.engineeringOpen?'<p>The reader is green and the Engineering hatch is open. Use the right arrow to enter.</p>':'<p>The Engineering hatch is sealed. A small keycard reader beside the door still has power.</p>',
+  engineeringReader:()=>state.engineeringOpen?'<p>The reader is green and the Engineering hatch is open. Use the left arrow to enter.</p>':'<p>The Engineering hatch is sealed. A small keycard reader beside the door still has power.</p>',
   habLog:()=>artifact('habLog'),
   shuttle:shuttleView,
   schematic:()=>artifact('schematic'),
@@ -1100,7 +1117,7 @@ $('openInventory').addEventListener('click',()=>openInventory());
 $('openEvidence').addEventListener('click',()=>openInventory('clue'));
 $('backToInventory').addEventListener('click',()=>openInventory(inventoryKind));
 $('restartBtn').addEventListener('click',restart);$('endingRestart').addEventListener('click',restart);$('closePanel').addEventListener('click',()=>panel.close());$('hintBtn').addEventListener('click',hint);
-$('prevRoom').addEventListener('click',()=>moveRoom(-1));$('nextRoom').addEventListener('click',()=>moveRoom(1));$('battleRetry').addEventListener('click',retryBattle);$('battleReturn').addEventListener('click',returnFromBattle);
+$('leftRoom').addEventListener('click',()=>moveFromCamera('left'));$('rightRoom').addEventListener('click',()=>moveFromCamera('right'));$('battleRetry').addEventListener('click',retryBattle);$('battleReturn').addEventListener('click',returnFromBattle);
 document.addEventListener('keydown',event=>{
   if(panel.open||event.altKey||event.ctrlKey||event.metaKey)return;
   DeadboltAudio.unlock();
@@ -1117,8 +1134,8 @@ document.addEventListener('keydown',event=>{
     }
     return;
   }
-  if(key==='arrowleft')moveRoom(-1);
-  if(key==='arrowright')moveRoom(1);
+  if(key==='arrowleft'&&!$('game').classList.contains('hidden')){event.preventDefault();moveFromCamera('left');}
+  if(key==='arrowright'&&!$('game').classList.contains('hidden')){event.preventDefault();moveFromCamera('right');}
 });
 document.addEventListener('keyup',event=>flightInput.keys.delete(event.key.toLowerCase()));
 if(typeof window!=='undefined')window.addEventListener('blur',()=>{

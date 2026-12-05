@@ -177,10 +177,10 @@
               </div>
             </div>
           </div>
-          <nav class="room-navigation" aria-label="Move between station rooms">
-            <button id="prevRoom" class="nav-arrow" type="button" aria-label="Previous room">← <span>PREVIOUS</span></button>
-            <div class="room-route" id="roomRoute" aria-label="Station route"></div>
-            <button id="nextRoom" class="nav-arrow" type="button" aria-label="Next room"><span id="nextRoomLabel">NEXT</span> →</button>
+          <nav class="room-navigation" aria-label="Exits in the camera view">
+            <button id="leftRoom" class="nav-arrow" type="button" disabled aria-label="Left exit">← <span id="leftRoomLabel"></span></button>
+            <div class="room-route" id="roomRoute" aria-label="Mission progress through station rooms"></div>
+            <button id="rightRoom" class="nav-arrow" type="button" disabled aria-label="Right exit"><span id="rightRoomLabel"></span> →</button>
           </nav>
           <div class="room-footer"><span><i class="pulse"></i> // CAMERA LOG</span><span id="eventLine">Internal power failure detected.</span></div>
           <div class="inventory-deck">
@@ -248,6 +248,6 @@
   <script src="deadbolt-briefing.js?v=room-feed-1" defer></script>
   <script src="deadbolt-audio.js?v=station-ambience-1" defer></script>
   <script src="attack-drone.js?v=ufn-name-1" defer></script>
-  <script src="game-v2.js?v=ufn-name-1" defer></script>
+  <script src="game-v2.js?v=camera-exits-1" defer></script>
 </body>
 </html>
