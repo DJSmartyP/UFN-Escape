@@ -1,0 +1,56 @@
+.crt-terminal #ending .ending-card{
+  display:grid;
+  grid-template-rows:auto minmax(0,1fr) auto auto;
+  max-height:100%;
+}
+#endingTitle:focus{outline:none}
+.ending-actions{
+  display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px;
+  padding:8px clamp(10px,2vw,22px);background:var(--report-base);border-top:1px solid var(--report-line);
+}
+.crt-terminal .ending-actions :is(.primary,.secondary){
+  margin:0;min-height:38px;padding:6px 12px;font:700 12px/1.2 var(--crt-mono);
+}
+.crt-terminal #ending .ending-actions #endingRestart{
+  background:transparent;color:var(--report-accent);border-color:var(--report-line);
+}
+.crt-terminal #ending .ending-actions #endingRestart:hover{background:var(--report-bar)}
+.crt-terminal #ending .ending-actions #downloadShareCard{color:#101b12;background:var(--report-accent);border-color:var(--report-accent)}
+.crt-terminal #ending .ending-actions #downloadShareCard:hover{filter:brightness(1.12)}
+.ending-actions #downloadShareCard:disabled{cursor:wait;opacity:.7}
+.share-card-feedback{margin:0 auto 0 0;font-size:11px;color:var(--report-accent)}
+.share-card-feedback:empty{display:none}
+
+.mission-recruitment{
+  position:relative;isolation:isolate;overflow:hidden;
+  padding:clamp(9px,1.75vw,19px) clamp(10px,2vw,22px);
+  border-top:1px solid #4d7957;background:#07140f;
+  color:#dbeedb;
+}
+.mission-recruitment::before{
+  content:'';position:absolute;inset:0 0 0 40%;z-index:-1;
+  background:linear-gradient(90deg,#07140f 0%,#07140f12 62%),url('assets/ufn-missions.webp') 28% 61%/cover no-repeat;
+}
+.mission-recruitment .eyebrow{color:#9bcf9b;font:700 10px/1.1 var(--crt-mono);letter-spacing:.1em}
+.mission-recruitment h2{margin:3px 0;color:#d1f5c1;font:700 clamp(17px,2vw,27px)/1.12 var(--crt-mono)}
+.crt-terminal .ending-card .mission-recruitment p{margin:0;max-width:65%;font:400 clamp(11px,1.1vw,14px)/1.3 var(--crt-mono);color:#dae8d9}
+.recruitment-links{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
+.recruitment-links a{
+  display:inline-flex;align-items:center;min-height:36px;padding:5px 10px;
+  border:1px solid #85ad7c;color:#e0f5da;background:#09170fe8;
+  font:700 12px/1.2 var(--crt-mono);text-decoration:none;
+}
+.recruitment-links a:first-child{color:#0d1a10;background:#b3df9e}
+.recruitment-links a:hover{border-color:#d4f0c9;color:#0d1a10;background:#d4f0c9}
+.recruitment-links a:focus-visible{outline:2px solid #e9ecac;outline-offset:2px}
+
+@media(orientation:landscape) and (max-height:545px){
+  .ending-actions{padding-block:5px}
+  .crt-terminal .ending-actions :is(.primary,.secondary),.recruitment-links a{min-height:33px;font-size:11px}
+  .mission-recruitment{padding-block:7px}
+  .recruitment-links{margin-top:5px}
+}
+@media(max-width:680px){
+  .mission-recruitment::before{inset-inline-start:36%;opacity:.68}
+  .crt-terminal .ending-card .mission-recruitment p{max-width:85%}
+}
