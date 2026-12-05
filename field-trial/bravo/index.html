@@ -16,7 +16,7 @@
   <link rel="stylesheet" href="items.css?v=receiver-1">
   <link rel="stylesheet" href="operations.css?v=exits-1">
   <link rel="stylesheet" href="field-trial/bravo/terminal-shell.css?v=shuttle-model-1">
-  <link rel="stylesheet" href="camera-targets.css?v=bucket-profile-1">
+  <link rel="stylesheet" href="camera-targets.css?v=compact-console-1">
 </head>
 <body class="crt-terminal" data-engineering-model="baked">
   <div class="noise" aria-hidden="true"></div>
@@ -45,16 +45,21 @@
 
     <section id="briefing" class="receive-screen screen hidden" aria-labelledby="briefingTitle">
       <div class="receive-backdrop" aria-hidden="true"></div>
-      <div class="receive-frame">
+      <div class="receive-frame receive-frame--compact">
         <div class="receive-top">
           <div class="receive-id"><span class="crt-emblem"><img src="ufn-logo.webp" alt="UFN crest"></span><div><small>United Federated Navy</small><strong>// Mission briefing</strong></div></div>
-          <div class="receive-link"><span>RECEIVING // UFN CENTRAL COMMAND</span><span class="terminal-led" id="briefingStatus">TRANSMISSION RECEIVED</span></div>
+          <div class="receive-link">
+            <div class="receive-audio" aria-hidden="true"><div id="briefingSignal" class="receive-signal"></div></div>
+            <span class="terminal-led" id="briefingStatus">TRANSMISSION RECEIVED</span>
+          </div>
           <button type="button" class="sound-toggle" id="briefingSoundToggle" aria-label="Mute sound" aria-pressed="false">◖))</button>
         </div>
         <div class="briefing-grid receive-grid">
           <div class="briefing-copy">
-            <h2 id="briefingTitle" tabindex="-1">// Central Command</h2>
-            <p class="terminal-prompt">FROM CENTRAL COMMAND / TO SHUTTLE N-7</p>
+            <div class="briefing-message-header">
+              <h2 id="briefingTitle" tabindex="-1">// Central Command</h2>
+              <div class="briefing-actions"><button type="button" id="replayBriefing" class="secondary">Replay transmission</button><button type="button" id="revealBriefing" class="secondary" hidden>Show full message</button></div>
+            </div>
             <div class="message-surface"><blockquote class="command-message" id="briefingMessage">
               <p>Deadbolt shuttle, this is Central Command.</p>
               <p>Deadbolt was a UFN security station. It screened traffic through the outer cordon until the Navy mothballed it. It was supposed to stay dark. When its emergency beacon came back online, we sent your team to find out why.</p>
@@ -64,7 +69,6 @@
               <p>Get that shuttle out of the bay. We’ll be listening.</p>
               <p>Central Command out.</p>
             </blockquote></div>
-            <div class="briefing-actions"><button type="button" id="replayBriefing" class="secondary">Replay transmission</button><button type="button" id="revealBriefing" class="secondary" hidden>Show full message</button></div>
           </div>
           <figure class="crt-plot crt-plot--drone">
             <figcaption><span>// UFN DEADBOLT</span><span>N-7 · FEED ACTIVE</span></figcaption>
@@ -104,14 +108,13 @@
               </g>
             </svg>
             <div class="briefing-drone" role="group" aria-labelledby="briefingDroneName">
-              <div class="briefing-drone-image"><img src="assets/ships/ufn-attack-drone.webp" width="256" height="171" alt="Overhead view of a compact drone with twin thrusters and a forward-mounted cannon"></div>
+              <div class="briefing-drone-image"><img src="assets/ships/r7-bucket-cargo.webp" width="512" height="512" alt="A compact tracked cargo drone with a camera head and a lifting claw"></div>
               <div class="briefing-drone-id">
-                <span>UFN REMOTE DRONE</span>
+                <span>UFN CARGO DRONE</span>
                 <strong id="briefingDroneName">R-7 “Bucket”</strong>
               </div>
               <span class="briefing-drone-status">STANDBY</span>
             </div>
-            <div class="receive-audio" aria-hidden="true"><span>VOICE CHANNEL</span><div id="briefingSignal" class="receive-signal"></div></div>
           </figure>
         </div>
         <div class="crt-status-row">
@@ -124,7 +127,6 @@
             <div class="terminal-log"><span>&gt; TELEPORT: JAMMED</span><span>&gt; UFN SHIP ETA: &gt; 60 MIN</span></div>
           </section>
           <section class="crt-status-cell crt-command" aria-label="Operator commands">
-            <h3>// Operator input</h3>
             <form id="loginForm" class="login-form">
               <label for="callsign">CALLSIGN</label>
               <input id="callsign" name="callsign" maxlength="18" value="UFN-OPERATOR" autocomplete="nickname">
@@ -136,7 +138,6 @@
             </div>
           </section>
         </div>
-        <div class="receive-bottom"><span>UFN CENTRAL COMMAND</span><span>SECURE CHANNEL / SHUTTLE N-7</span></div>
       </div>
     </section>
 
@@ -173,21 +174,20 @@
       <div id="battleResult" class="battle-result hidden" role="status"><h3 id="battleResultTitle"></h3><p id="battleResultBody"></p><button id="battleRetry" class="primary hidden" type="button">Retry defense</button><button id="battleReturn" class="secondary hidden" type="button">Return to station</button></div>
     </section>
 
-    <section id="game" class="game screen hidden" aria-label="Escape room">
-      <div class="mission-strip"><div><span class="eyebrow">SELF-DESTRUCT</span><strong id="timer" class="timer">60:00</strong></div><div class="strip-status"><span class="eyebrow">STATION STATUS</span><strong id="stationStatus">OFFLINE</strong></div><div class="strip-status threat"><span class="eyebrow">EXTERNAL THREAT</span><strong id="threatStatus">UNKNOWN</strong></div><div class="strip-status"><span class="eyebrow">DRONE OPERATOR</span><strong id="operatorName">UFN-OPERATOR</strong></div></div>
+    <section id="game" class="game screen compact-console hidden" aria-label="Escape room">
+      <div class="mission-strip"><div><span class="eyebrow">SELF-DESTRUCT</span><strong id="timer" class="timer">60:00</strong></div><div class="strip-status"><span class="eyebrow">STATION STATUS</span><strong id="stationStatus">OFFLINE</strong></div><div class="strip-status threat"><span class="eyebrow">EXTERNAL THREAT</span><strong id="threatStatus" data-active="false">NONE</strong></div><div class="strip-status"><span class="eyebrow">DRONE OPERATOR</span><strong id="operatorName">UFN-OPERATOR</strong></div></div>
       <div class="game-grid">
         <div class="main-column">
-          <div class="room-heading"><div><p class="eyebrow gold" id="roomDeck">DECK 03 / SHUTTLE BAY</p><h2 id="roomName">Shuttle Bay</h2></div><p id="roomDescription">You are locked inside the shuttle. R-7 has reached the bay.</p></div>
           <div class="camera-console">
-            <div class="camera-bar"><span>R-7 “BUCKET” / CAMERA FEED</span><div class="camera-tools"><button id="toggleLabels" type="button" aria-pressed="false" aria-controls="hotspots">Labels</button><span class="crt-link" id="cameraLink">LIVE</span></div></div>
-            <div class="room room-bay" id="room" aria-label="Shuttle bay">
+            <div class="camera-bar"><div class="camera-location"><h2 id="roomName">Shuttle Bay</h2><span id="roomDeck">DECK 03</span></div><div class="camera-tools"><span class="camera-feed-name">R-7 “BUCKET” / CAMERA FEED</span><span id="roomIndex" class="camera-index" aria-hidden="true">01 / 04</span><button id="toggleLabels" type="button" aria-pressed="false" aria-controls="hotspots">Labels</button><span class="crt-link" id="cameraLink">LIVE</span></div></div>
+            <div class="room room-bay" id="room" aria-label="Shuttle bay" aria-describedby="roomDescription">
+              <p class="recovery-announcement" id="roomDescription">You are locked inside the shuttle. R-7 has reached the bay.</p>
               <div class="room-art" id="roomArt" aria-hidden="true"></div>
               <span class="feed-indicator" id="sensorFeed" hidden></span>
               <span class="feed-indicator" id="commsFeed" hidden></span>
               <div class="room-vignette" aria-hidden="true"></div>
               <div class="camera-overlay" aria-hidden="true"></div>
               <div id="hotspots"></div>
-              <span class="room-index" id="roomIndex">01 / 04</span>
               <div class="pickup-preview" id="cameraPickup" aria-hidden="true" hidden></div>
               <div class="camera-transition" id="cameraTransition">
                 <div class="camera-snow" aria-hidden="true"></div>
@@ -200,16 +200,18 @@
             <div class="room-route" id="roomRoute" aria-label="Mission progress through station rooms"></div>
             <button id="rightRoom" class="nav-arrow" type="button" disabled aria-label="Right exit"><span id="rightRoomLabel"></span> →</button>
           </nav>
-          <div class="room-footer"><span><i class="pulse"></i> // CAMERA LOG</span><span id="eventLine">Internal power failure detected.</span></div>
-          <div class="inventory-deck">
-            <div class="inventory-deck-controls"><button id="openEvidence" class="secondary" type="button" aria-haspopup="dialog" aria-controls="panel">Clues <span id="clueCount" aria-hidden="true">0</span></button><button id="openInventory" class="secondary" type="button" aria-haspopup="dialog" aria-controls="panel">Inventory <span id="inventoryCount" aria-hidden="true">0</span></button><p id="gripperStatus" class="gripper-status">Gripper empty</p></div>
-            <p class="recovery-announcement" id="savedNotice" role="status"></p>
+          <div class="camera-utility">
+            <div class="inventory-deck">
+              <div class="inventory-deck-controls"><button id="openEvidence" class="secondary" type="button" aria-haspopup="dialog" aria-controls="panel">Clues <span id="clueCount" aria-hidden="true">0</span></button><button id="openInventory" class="secondary" type="button" aria-haspopup="dialog" aria-controls="panel">Inventory <span id="inventoryCount" aria-hidden="true">0</span></button><p id="gripperStatus" class="gripper-status">Gripper empty</p></div>
+              <p class="recovery-announcement" id="savedNotice" role="status"></p>
+            </div>
+            <p class="camera-event" id="eventLine">Internal power failure detected.</p>
           </div>
         </div>
         <aside class="sidebar">
-          <div class="side-card objective"><span class="eyebrow gold">PRIMARY OBJECTIVE</span><h3>Launch your shuttle</h3><p id="objectiveText">Restore station systems to unlock the shuttle cradle.</p></div>
+          <div class="side-card objective"><h3>Launch your shuttle</h3><p id="objectiveText">Restore station systems to unlock the shuttle cradle.</p></div>
           <div class="side-card checklist"><span class="eyebrow">RESTORATION CHECKLIST</span><ul id="checklist"></ul></div>
-          <div class="side-card hint-card"><span class="eyebrow">MISSION ASSIST</span><p id="hintText">Hints are available if you get stuck.</p><button id="hintBtn" type="button" class="secondary">Reveal a hint</button></div>
+          <div class="side-card hint-card"><p id="hintText" hidden></p><button id="hintBtn" type="button" class="secondary">Reveal a hint</button></div>
         </aside>
       </div>
     </section>
@@ -286,6 +288,6 @@
   <script src="deadbolt-audio.js?v=briefing-preload-1" defer></script>
   <script src="attack-drone.js?v=ufn-name-1" defer></script>
   <script src="mission-preload.js?v=inventory-models-1" defer></script>
-  <script src="field-trial/bravo/game-v2.js?v=inventory-models-1" defer></script>
+  <script src="field-trial/bravo/game-v2.js?v=compact-console-1" defer></script>
 </body>
 </html>

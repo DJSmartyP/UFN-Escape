@@ -147,7 +147,7 @@ function openInventory(kind='cargo',focusTab=false){
   }
   $(focusTab?(kind==='clue'?'clueTab':'cargoTab'):'panelTitle').focus?.();
 }
-function start(){const name=$('callsign').value.trim().slice(0,18)||'UFN-OPERATOR';state=blankState();latestRecovery='';clearPickup();state.operator=name;state.started=true;state.startedAt=Date.now();state.deadline=state.startedAt+LIMIT_MS;recordCheckpoints();show('game');DeadboltAudio.cue('connect');render();}
+function start(){const name=$('callsign').value.trim().slice(0,18)||'UFN-OPERATOR';state=blankState();latestRecovery='';clearPickup();$('hintText').hidden=true;state.operator=name;state.started=true;state.startedAt=Date.now();state.deadline=state.startedAt+LIMIT_MS;recordCheckpoints();show('game');DeadboltAudio.cue('connect');render();}
 function restart(){if(state.started&&!state.ended&&!confirm('Restart the mission and clear all drone progress?'))return;state=blankState();latestRecovery='';clearPickup();recordCheckpoints();if(panel.open)panel.close();show('intro');}
 function elapsedLabel(ms){
   const seconds=Math.max(0,Math.floor(ms/1000));
@@ -466,7 +466,14 @@ function renderHotspot(key){
   </button>`;
 }
 
-function render(){if(!state.started||state.ended)return;tick();const index=Math.max(0,rooms.findIndex(room=>room.id===state.room&&roomAvailable(room)));const current=rooms[index];state.room=current.id;$('roomDeck').textContent=current.deck;$('roomName').textContent=current.name;$('roomDescription').textContent=current.description;$('roomIndex').textContent=`${String(index+1).padStart(2,'0')} / ${String(rooms.length).padStart(2,'0')}`;$('room').className=`room room-${current.id}`;$('room').setAttribute('aria-label',current.name);renderCamera(current);renderOperationsPower(current);renderRoute(index);$('hotspots').innerHTML=current.objects.map(renderHotspot).join('');$('stationStatus').textContent=restored()?'RESTORED':state.power?'PARTIAL POWER':'OFFLINE';$('threatStatus').textContent=state.defense?'REPELLED':state.battle?.status==='active'?'ENGAGED':state.sensors?'GHOST CONTACTS':'UNKNOWN';$('operatorName').textContent=state.operator;$('eventLine').textContent=state.message;$('objectiveText').textContent=restored()?state.overrideApplied?'Set the four launch ports and use the manual launch relay.':'Return to the shuttle bay and fit the mechanical override key to the shuttle cradle.':state.armed?'Run the defense encounter to protect the shuttle corridor.':state.sensors?'Ghost contacts inbound. Verify their identities and arm the defense grid.':!state.badge?'Select a marker in the camera feed to inspect it with Bucket.':'Search station records and restore the drone-accessible systems.';$('checklist').innerHTML=checklist.map(([key,label])=>`<li class="${state[key]?'done':''}">${label}</li>`).join('');renderInventory();}
+function renderThreat(){
+  const threat=$('threatStatus');
+  const active=state.armed&&!state.defense;
+  threat.dataset.active=String(active);
+  const engaged=state.battle?.status==='active'&&!state.battle.practice;
+  threat.textContent=active?(engaged?'ENGAGED':'GHOST CONTACTS'):'NONE';
+}
+function render(){if(!state.started||state.ended)return;tick();const index=Math.max(0,rooms.findIndex(room=>room.id===state.room&&roomAvailable(room)));const current=rooms[index];state.room=current.id;$('roomDeck').textContent=current.deck.split(' / ')[0];$('roomName').textContent=current.name;$('roomDescription').textContent=current.description;$('roomIndex').textContent=`${String(index+1).padStart(2,'0')} / ${String(rooms.length).padStart(2,'0')}`;$('room').className=`room room-${current.id}`;$('room').setAttribute('aria-label',current.name);renderCamera(current);renderOperationsPower(current);renderRoute(index);$('hotspots').innerHTML=current.objects.map(renderHotspot).join('');$('stationStatus').textContent=restored()?'RESTORED':state.power?'PARTIAL POWER':'OFFLINE';renderThreat();$('operatorName').textContent=state.operator;$('eventLine').textContent=state.message;$('objectiveText').textContent=restored()?state.overrideApplied?'Set the four launch ports and use the manual launch relay.':'Return to the shuttle bay and fit the mechanical override key to the shuttle cradle.':state.armed?'Run the defense encounter to protect the shuttle corridor.':state.iff?'Arm the defense grid.':state.sensors?'Verify the sensor contacts and prepare the defense grid.':!state.badge?'Select a marker in the camera feed to inspect it with Bucket.':'Search station records and restore the drone-accessible systems.';$('checklist').innerHTML=checklist.map(([key,label])=>`<li class="${state[key]?'done':''}">${label}</li>`).join('');renderInventory();}
 function renderRoute(index){
   const exits=cameraExits[rooms[index].id];
   for(const side of ['left','right']){
@@ -1082,6 +1089,7 @@ function hint(){
     (state.shuttleStep===1?['doors',['Open the outer launch doors at the shuttle controls.']]:['relay',['With the flight path clear, fire the manual launch relay.']]);
   if(state.hintStage!==stage){state.hintStage=stage;state.hintLevel=0;}
   $('hintText').textContent=lines[Math.min(state.hintLevel,lines.length-1)];
+  $('hintText').hidden=false;
   state.hintLevel++;
   state.hintsUsed++;
   state.hintLog[stage]=(state.hintLog[stage]||0)+1;
@@ -1131,6 +1139,7 @@ function startBattle(){
 function deployAttackDrone(){
   if(state.battle?.status!=='ready'||state.ended)return;
   state.battle.status='active';
+  renderThreat();
   DeadboltAudio.battlefield();
   DeadboltAudio.cue('connect');
   state.battle.message=state.battle.shortPatrol?waveReports[0]:'UFN Attack Drone launched. Intercept hostile craft before they reach UFN Deadbolt.';
