@@ -16,7 +16,7 @@
   <link rel="stylesheet" href="terminal-shell.css?v=mission-tools-1">
   <link rel="stylesheet" href="camera-targets.css?v=mission-tools-1">
   <link rel="stylesheet" href="viewport-fit.css?v=mission-tools-1">
-  <link rel="stylesheet" href="deadbolt-ending.css?v=ufn-type-1">
+  <link rel="stylesheet" href="deadbolt-ending.css?v=share-result-1">
 </head>
 <body class="crt-terminal">
   <div class="noise" aria-hidden="true"></div>
@@ -225,29 +225,37 @@
 
     <section id="ending" class="ending screen hidden" aria-labelledby="endingTitle">
       <div class="ending-card">
-        <header class="ending-header"><span>UFN COMMAND / MISSION REPORT</span><strong id="endingKicker"></strong></header>
+        <header class="ending-header">
+          <span>UFN COMMAND / MISSION REPORT</span>
+          <div class="ending-header-actions">
+            <strong id="endingKicker"></strong>
+            <button id="endingReportDetails" class="secondary" type="button" aria-haspopup="dialog" aria-controls="panel">Full report</button>
+          </div>
+        </header>
         <div class="ending-layout">
           <figure class="ending-art">
             <div class="ending-image"><img id="endingArtwork" width="1672" height="941" alt=""><img id="departureArtwork" width="1672" height="941" alt="" aria-hidden="true" hidden></div>
             <figcaption><span>EXTERIOR CAMERA</span><strong id="endingFrame"></strong></figcaption>
           </figure>
-          <div class="ending-report">
-            <h1 id="endingTitle" tabindex="-1"></h1><p id="endingBody"></p>
-            <div class="command-receipt">
-              <strong id="endingSender"></strong><p id="commandReceipt"></p>
+          <div class="ending-detail">
+            <div class="ending-report">
+              <h1 id="endingTitle" tabindex="-1"></h1><p id="endingBody"></p>
+              <div class="command-receipt">
+                <strong id="endingSender"></strong><p id="commandReceipt"></p>
+              </div>
+              <dl class="ending-stats">
+                <div><dt>TIME LEFT</dt><dd id="endingTime"></dd></div>
+                <div><dt>SYSTEMS RESTORED</dt><dd id="endingSystems"></dd></div>
+                <div><dt>HINTS USED</dt><dd id="endingHints"></dd></div>
+              </dl>
+              <details class="mission-timing" id="missionTiming" hidden><summary>Mission checkpoint times</summary><dl id="missionSplits"></dl></details>
             </div>
-            <dl class="ending-stats">
-              <div><dt>TIME LEFT</dt><dd id="endingTime"></dd></div>
-              <div><dt>SYSTEMS RESTORED</dt><dd id="endingSystems"></dd></div>
-              <div><dt>HINTS USED</dt><dd id="endingHints"></dd></div>
-            </dl>
-            <details class="mission-timing" id="missionTiming" hidden><summary>Mission checkpoint times</summary><dl id="missionSplits"></dl></details>
+            <div class="ending-actions">
+              <p id="shareCardFeedback" class="share-card-feedback" role="status"></p>
+              <button id="endingRestart" class="secondary" type="button"></button>
+              <button id="shareMyResult" class="primary" type="button" disabled>Share My Result</button>
+            </div>
           </div>
-        </div>
-        <div class="ending-actions">
-          <p id="shareCardFeedback" class="share-card-feedback" role="status"></p>
-          <button id="endingRestart" class="secondary" type="button"></button>
-          <button id="downloadShareCard" class="primary" type="button">Download share card</button>
         </div>
         <section class="mission-recruitment ending-layout" aria-labelledby="recruitmentTitle">
           <div class="recruitment-art" aria-hidden="true"></div>
@@ -305,7 +313,7 @@
   <script src="deadbolt-audio.js?v=mission-tools-1" defer></script>
   <script src="attack-drone.js?v=ufn-name-1" defer></script>
   <script src="mission-preload.js?v=inventory-models-1" defer></script>
-  <script src="deadbolt-share.js?v=ufn-type-1" defer></script>
-  <script src="game-v2.js?v=ufn-type-1" defer></script>
+  <script src="deadbolt-share.js?v=share-result-1" defer></script>
+  <script src="game-v2.js?v=share-result-1" defer></script>
 </body>
 </html>

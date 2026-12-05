@@ -22,7 +22,7 @@ const DeadboltShare=(()=>{
       sourceWidth,sourceHeight,x,y,width,height);
   }
 
-  async function download({won,callsign,elapsed,remaining,artwork}){
+  async function createCard({won,callsign,elapsed,remaining,artwork}){
     const fonts=document.fonts?Promise.allSettled([
       document.fonts.load(`800 46px ${heading}`),
       document.fonts.load(`600 37px ${data}`),
@@ -106,11 +106,16 @@ const DeadboltShare=(()=>{
 
     const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
     if(!blob)throw new Error('Share card export failed');
-    const url=URL.createObjectURL(blob);
     const filenameCallsign=callsign.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+    const name=`operation-deadbolt${filenameCallsign?`-${filenameCallsign}`:''}-${won?'escaped':'shuttle-lost'}.png`;
+    return new File([blob],name,{type:'image/png'});
+  }
+
+  function saveCard(file){
+    const url=URL.createObjectURL(file);
     const link=document.createElement('a');
     link.href=url;
-    link.download=`operation-deadbolt${filenameCallsign?`-${filenameCallsign}`:''}-${won?'escaped':'shuttle-lost'}.png`;
+    link.download=file.name;
     link.hidden=true;
     document.body.append(link);
     link.click();
@@ -118,5 +123,19 @@ const DeadboltShare=(()=>{
     setTimeout(()=>URL.revokeObjectURL(url),30000);
   }
 
-  return {download};
+  async function shareCard(file){
+    const files=[file];
+    if(typeof navigator.share==='function'&&navigator.canShare?.({files})){
+      try{
+        await navigator.share({title:'Operation Deadbolt',files});
+        return 'shared';
+      }catch(error){
+        if(error.name==='AbortError')return 'cancelled';
+      }
+    }
+    saveCard(file);
+    return 'saved';
+  }
+
+  return {createCard,shareCard};
 })();

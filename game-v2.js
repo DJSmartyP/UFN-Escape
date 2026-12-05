@@ -135,7 +135,7 @@ function setPanel(kicker,title,body,view='object'){
   feedback('');
   renderEvidence();
   if(!panel.open)panel.showModal();
-  $('panelSaved').textContent=view==='hint'?'':latestRecovery;
+  $('panelSaved').textContent=view==='hint'||view==='debrief'?'':latestRecovery;
   updateItemScrollCue();
 }
 function openInventory(kind='cargo',focusTab=false){
@@ -170,6 +170,27 @@ const missionEndings={
     frame:'FINAL EXTERIOR FRAME',sender:'EMERGENCY RECORD',message:'Scuttle triggered. Shuttle departure unconfirmed. R-7 “Bucket” uplink lost.',retry:'Retry mission'
   }
 };
+let preparedShareCard;
+function prepareShareCard(){
+  const mission=state;
+  const card={mission,file:null};
+  preparedShareCard=card;
+  const button=$('shareMyResult');
+  const message=$('shareCardFeedback');
+  button.disabled=true;
+  message.textContent='';
+  // Have the PNG ready before a click so the native share call keeps user activation.
+  DeadboltShare.createCard({
+    won:mission.ended==='won',callsign:mission.operator,
+    elapsed:elapsedLabel(mission.finishedAt-mission.startedAt),
+    remaining:elapsedLabel(mission.deadline-mission.finishedAt),
+    artwork:missionEndings[mission.ended].image
+  }).then(file=>{card.file=file;}).catch(()=>{
+    if(state===mission)message.textContent='Couldn’t prepare the share card. Try again.';
+  }).finally(()=>{
+    if(state===mission)button.disabled=false;
+  });
+}
 function finish(win){
   const freshDeparture=win&&!state.ended;
   if(!state.ended){
@@ -196,8 +217,6 @@ function finish(win){
   $('endingSender').textContent=report.sender;
   $('commandReceipt').textContent=report.message;
   $('endingRestart').textContent=report.retry;
-  $('downloadShareCard').disabled=false;
-  $('shareCardFeedback').textContent='';
   const finishedAt=state.finishedAt||Date.now();
   $('endingTime').textContent=state.ended==='won'?elapsedLabel(state.deadline-finishedAt):'0:00';
   $('endingSystems').textContent=`${checklist.filter(([flag])=>state[flag]).length} / ${checklist.length}`;
@@ -210,6 +229,7 @@ function finish(win){
     (state.startedAt?`<dt>Total elapsed</dt><dd>${elapsedLabel(finishedAt-state.startedAt)}</dd>`:'');
   show('ending');
   $('endingTitle').focus?.({preventScroll:true});
+  if(typeof DeadboltShare!=='undefined'&&preparedShareCard?.mission!==state)prepareShareCard();
 }
 function tick(){if(!state.started||state.ended||orientationBlocked())return;const left=Math.max(0,state.deadline-Date.now());const time=`${String(Math.floor(Math.ceil(left/1000)/60)).padStart(2,'0')}:${String(Math.ceil(left/1000)%60).padStart(2,'0')}`;$('timer').textContent=time;$('battleTimer').textContent=time;if(left===0)finish(false);}
 
@@ -1398,23 +1418,30 @@ $('toggleLabels').addEventListener('click',()=>{
   $('room').dataset.labels=enabled?'all':'';
   $('toggleLabels').setAttribute('aria-pressed',String(enabled));
 });
-$('downloadShareCard').addEventListener('click',async()=>{
+$('endingReportDetails').addEventListener('click',()=>{
+  if(!state.ended)return;
+  const notes=[$('endingBody'),$('commandReceipt').parentElement,$('missionTiming')];
+  const positions=notes.map(node=>[node,node.parentNode,node.nextSibling]);
+  setPanel('UFN CENTRAL COMMAND','Mission report','','debrief');
+  $('panelBody').append(...notes);
+  $('panelTitle').focus?.();
+  panel.addEventListener('close',()=>{
+    for(const [node,parent,next] of positions)parent.insertBefore(node,next);
+  },{once:true});
+});
+$('shareMyResult').addEventListener('click',async()=>{
   const mission=state;
   if(!mission.ended)return;
-  const button=$('downloadShareCard');
+  if(preparedShareCard?.mission!==mission||!preparedShareCard.file){prepareShareCard();return;}
+  const button=$('shareMyResult');
   const message=$('shareCardFeedback');
   button.disabled=true;
-  message.textContent='Preparing your share card…';
-  const won=mission.ended==='won';
+  message.textContent='';
   try{
-    await DeadboltShare.download({
-      won,callsign:mission.operator,elapsed:elapsedLabel(mission.finishedAt-mission.startedAt),
-      remaining:elapsedLabel(mission.deadline-mission.finishedAt),
-      artwork:missionEndings[mission.ended].image
-    });
-    if(state===mission)message.textContent='Download started.';
+    const action=await DeadboltShare.shareCard(preparedShareCard.file);
+    if(state===mission&&action==='saved')message.textContent='Download started.';
   }catch{
-    if(state===mission)message.textContent='Couldn’t create the share card. Try again.';
+    if(state===mission)message.textContent='Couldn’t share the result. Try again.';
   }finally{
     if(state===mission)button.disabled=false;
   }
