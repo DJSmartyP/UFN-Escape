@@ -1,7 +1,9 @@
 /* Draw the downloadable mission report using the game's own artwork. */
 const DeadboltShare=(()=>{
   const size=1080;
-  const mono='Consolas, "Courier New", monospace';
+  const heading='"UFN Orbitron", Arial, sans-serif';
+  const data='"UFN Rajdhani", Arial, sans-serif';
+  const mono='"UFN Roboto Mono", Consolas, monospace';
 
   function loadImage(url){
     return new Promise((resolve,reject)=>{
@@ -20,8 +22,13 @@ const DeadboltShare=(()=>{
       sourceWidth,sourceHeight,x,y,width,height);
   }
 
-  async function download({won,callsign,elapsed,artwork}){
-    const [art,logo]=await Promise.all([loadImage(artwork),loadImage('ufn-logo.webp')]);
+  async function download({won,callsign,elapsed,remaining,artwork}){
+    const fonts=document.fonts?Promise.allSettled([
+      document.fonts.load(`800 46px ${heading}`),
+      document.fonts.load(`600 37px ${data}`),
+      document.fonts.load(`600 20px ${mono}`)
+    ]):undefined;
+    const [art,logo]=await Promise.all([loadImage(artwork),loadImage('ufn-logo.webp'),fonts]);
     const canvas=document.createElement('canvas');
     canvas.width=canvas.height=size;
     const context=canvas.getContext('2d');
@@ -53,8 +60,8 @@ const DeadboltShare=(()=>{
     context.fillRect(54,48,86,86);
     context.strokeRect(54.5,48.5,85,85);
     context.drawImage(logo,62,56,70,70);
-    text('UNITED FEDERATED NAVY / MISSION REPORT',164,79,dim,`700 20px ${mono}`);
-    text('OPERATION DEADBOLT',164,128,cream,'800 47px "Segoe UI", Arial, sans-serif');
+    text('UNITED FEDERATED NAVY / MISSION REPORT',164,79,dim,`600 20px ${mono}`);
+    text('OPERATION DEADBOLT',164,127,cream,`800 43px ${heading}`,862);
     divider(155);
 
     cover(context,art,54,175,972,495);
@@ -67,28 +74,35 @@ const DeadboltShare=(()=>{
     for(let y=176;y<670;y+=5)context.fillRect(54,y,972,1);
     context.strokeStyle=line;
     context.strokeRect(54.5,175.5,971,494);
-    text(won?'EXTERIOR CAMERA / SHUTTLE CLEAR':'EXTERIOR CAMERA / FINAL FRAME',72,647,cream,`700 16px ${mono}`);
+    text(won?'EXTERIOR CAMERA / SHUTTLE CLEAR':'EXTERIOR CAMERA / FINAL FRAME',72,647,cream,`600 16px ${mono}`);
 
-    text('MISSION OUTCOME',54,710,dim,`700 18px ${mono}`);
-    text(won?'ESCAPED':'SHUTTLE LOST',50,799,accent,'800 80px "Segoe UI", Arial, sans-serif',655);
+    text('MISSION OUTCOME',54,710,dim,`600 18px ${mono}`);
+    text(won?'ESCAPED':'SHUTTLE LOST',54,794,accent,`800 67px ${heading}`,695);
     const classification=won?'EXTRACTION CONFIRMED':'EXTRACTION FAILED';
-    context.font=`700 20px ${mono}`;
+    context.font=`600 19px ${mono}`;
     const tagWidth=Math.ceil(context.measureText(classification).width)+28;
     context.strokeStyle=accent;
     context.strokeRect(1026-tagWidth+.5,750.5,tagWidth-1,39);
-    text(classification,1026-tagWidth+14,777,accent,`700 20px ${mono}`);
+    text(classification,1026-tagWidth+14,777,accent,`600 19px ${mono}`);
     divider(826);
 
-    context.fillStyle='#75967c73';
-    context.fillRect(522,850,2,75);
-    text('OPERATOR CALLSIGN',54,870,dim,`700 18px ${mono}`);
-    text(callsign,54,917,cream,`700 36px ${mono}`,445);
-    text(won?'ESCAPE TIME':'FINAL STATUS',546,870,dim,`700 18px ${mono}`);
-    text(won?elapsed:'SELF-DESTRUCT',546,917,accent,`700 36px ${mono}`);
+    const stats=won?[['OPERATOR CALLSIGN',callsign],['ESCAPE TIME',elapsed],['TIME REMAINING',remaining]]:
+      [['OPERATOR CALLSIGN',callsign],['FINAL STATUS','SELF-DESTRUCT']];
+    const statWidth=972/stats.length;
+    for(const [index,[label,value]] of stats.entries()){
+      const left=54+index*statWidth;
+      if(index){
+        context.fillStyle='#75967c73';
+        context.fillRect(left,850,2,75);
+      }
+      const x=left+(index?22:0);
+      text(label,x,870,dim,`600 18px ${mono}`);
+      text(value,x,917,index?accent:cream,`600 43px ${data}`,statWidth-40);
+    }
     divider(950);
-    text('UFN DEADBOLT / SECURITY STATION N-7',54,995,dim,`700 19px ${mono}`);
+    text('UFN DEADBOLT / SECURITY STATION N-7',54,995,dim,`600 19px ${mono}`);
     context.textAlign='right';
-    text('A UFN SPACE ADVENTURE',1026,995,dim,`700 19px ${mono}`);
+    text('A UFN SPACE ADVENTURE',1026,995,dim,`600 19px ${mono}`);
 
     const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
     if(!blob)throw new Error('Share card export failed');

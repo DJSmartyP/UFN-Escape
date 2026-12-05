@@ -1409,6 +1409,7 @@ $('downloadShareCard').addEventListener('click',async()=>{
   try{
     await DeadboltShare.download({
       won,callsign:mission.operator,elapsed:elapsedLabel(mission.finishedAt-mission.startedAt),
+      remaining:elapsedLabel(mission.deadline-mission.finishedAt),
       artwork:missionEndings[mission.ended].image
     });
     if(state===mission)message.textContent='Download started.';
