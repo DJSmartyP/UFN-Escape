@@ -16,7 +16,8 @@
   <link rel="stylesheet" href="items.css?v=receiver-1">
   <link rel="stylesheet" href="operations.css?v=exits-1">
   <link rel="stylesheet" href="field-trial/bravo/terminal-shell.css?v=shuttle-model-1">
-  <link rel="stylesheet" href="camera-targets.css?v=mission-tools-1">
+  <link rel="stylesheet" href="camera-targets.css?v=fit-screen-1">
+  <link rel="stylesheet" href="viewport-fit.css?v=1">
 </head>
 <body class="crt-terminal" data-engineering-model="baked">
   <div class="noise" aria-hidden="true"></div>
@@ -52,6 +53,7 @@
             <div class="receive-audio" aria-hidden="true"><div id="briefingSignal" class="receive-signal"></div></div>
             <span class="terminal-led" id="briefingStatus">TRANSMISSION RECEIVED</span>
           </div>
+          <button type="button" class="secondary briefing-view-toggle" id="briefingView" aria-controls="briefingPlot" aria-expanded="false">Radar</button>
           <button type="button" class="sound-toggle" id="briefingSoundToggle" aria-label="Mute sound" aria-pressed="false">◖))</button>
         </div>
         <div class="briefing-grid receive-grid">
@@ -69,8 +71,13 @@
               <p>Get that shuttle out of the bay. We’ll be listening.</p>
               <p>Central Command out.</p>
             </blockquote></div>
+            <nav class="briefing-pages" id="briefingPages" aria-label="Briefing transcript pages" hidden>
+              <button type="button" id="briefingPrev" class="secondary">Previous</button>
+              <span id="briefingPageNumber"></span>
+              <button type="button" id="briefingNext" class="secondary">Next</button>
+            </nav>
           </div>
-          <figure class="crt-plot crt-plot--drone">
+          <figure class="crt-plot crt-plot--drone" id="briefingPlot">
             <figcaption><span>// UFN DEADBOLT</span><span>N-7 · FEED ACTIVE</span></figcaption>
             <svg class="crt-map" viewBox="0 0 640 330" role="img" aria-label="Tactical display of UFN Deadbolt, the docked shuttle, and unidentified contacts">
               <defs>
@@ -207,6 +214,7 @@
               <button id="openEvidence" class="secondary" type="button" aria-haspopup="dialog" aria-controls="panel">Clues <span id="clueCount" aria-hidden="true">0</span></button>
               <button id="openInventory" class="secondary" type="button" aria-haspopup="dialog" aria-controls="panel">Inventory <span id="inventoryCount" aria-hidden="true">0</span></button>
               <button id="hintBtn" class="secondary" type="button" aria-haspopup="dialog" aria-controls="panel">Hints</button>
+              <button id="missionStatusBtn" class="secondary compact-status-button" type="button" aria-haspopup="dialog" aria-controls="panel">Status</button>
             </div>
             <p id="gripperStatus" class="gripper-status">Gripper empty</p>
             <p class="recovery-announcement" id="savedNotice" role="status"></p>
@@ -251,14 +259,10 @@
     <footer class="footer"><span>UFN DEADBOLT // SECURITY STATION · N-7</span><span>A UFN space adventure</span></footer>
   </main>
 
-  <dialog id="viewportAdvice" aria-labelledby="viewportAdviceTitle" aria-describedby="viewportAdviceCopy">
-    <div class="advice-image" aria-hidden="true"></div>
-    <div class="advice-copy">
-      <p class="eyebrow">UFN DEADBOLT / TERMINAL DISPLAY</p>
-      <h2 id="viewportAdviceTitle">Best viewed on a tablet or laptop</h2>
-      <p id="viewportAdviceCopy">A larger screen makes it easier to see Bucket’s camera and read the clues while you work. If you’re on a foldable, unfold it to use the larger display.</p>
-      <button id="continueOnPhone" class="primary" type="button">Continue on this screen</button>
-    </div>
+  <dialog id="orientationNotice" aria-labelledby="orientationTitle" aria-describedby="orientationCopy">
+    <span class="orientation-icon" aria-hidden="true">↻</span>
+    <h2 id="orientationTitle" tabindex="-1" autofocus>Turn your device sideways</h2>
+    <p id="orientationCopy">Play Operation Deadbolt in landscape.</p>
   </dialog>
 
   <dialog id="panel" aria-labelledby="panelTitle">
@@ -286,10 +290,10 @@
     </div>
   </dialog>
   <script src="briefing-cues.js?v=crew-take-1" defer></script>
-  <script src="deadbolt-briefing.js?v=room-feed-1" defer></script>
+  <script src="deadbolt-briefing.js?v=fit-screen-1" defer></script>
   <script src="deadbolt-audio.js?v=briefing-preload-1" defer></script>
   <script src="attack-drone.js?v=ufn-name-1" defer></script>
   <script src="mission-preload.js?v=inventory-models-1" defer></script>
-  <script src="field-trial/bravo/game-v2.js?v=mission-tools-1" defer></script>
+  <script src="field-trial/bravo/game-v2.js?v=fit-screen-1" defer></script>
 </body>
 </html>

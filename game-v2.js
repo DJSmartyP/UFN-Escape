@@ -75,7 +75,6 @@ function show(screen){
   $('topBar').inert=screen==='briefing';
   if(screen!=='briefing')DeadboltBriefing.reveal();
   DeadboltAudio.screen(screen);
-  if(screen==='intro')checkDisplayAdvice();
 }
 function renderSoundButton(){
   const muted=DeadboltAudio.isMuted();
@@ -200,7 +199,7 @@ function finish(win){
   show('ending');
   $('endingTitle').focus?.({preventScroll:true});
 }
-function tick(){if(!state.started||state.ended)return;const left=Math.max(0,state.deadline-Date.now());const time=`${String(Math.floor(Math.ceil(left/1000)/60)).padStart(2,'0')}:${String(Math.ceil(left/1000)%60).padStart(2,'0')}`;$('timer').textContent=time;$('battleTimer').textContent=time;if(left===0)finish(false);}
+function tick(){if(!state.started||state.ended||orientationBlocked())return;const left=Math.max(0,state.deadline-Date.now());const time=`${String(Math.floor(Math.ceil(left/1000)/60)).padStart(2,'0')}:${String(Math.ceil(left/1000)%60).padStart(2,'0')}`;$('timer').textContent=time;$('battleTimer').textContent=time;if(left===0)finish(false);}
 
 const itemInfo = {
   badge:{label:'UFN access badge',kind:'cargo',body:'The badge belonged to a station technician. Its portrait is abraded beyond recognition, but the magnetic strip survived the fire. The locker and the engineering hatch carry the same old UFN crest.',usable:true},
@@ -1118,7 +1117,7 @@ function advanceBattle(seconds,input={}){
 }
 function battleFrame(now){
   const battle=state.battle;
-  if(battle?.status==='active'&&!state.ended&&!document.hidden){
+  if(battle?.status==='active'&&!state.ended&&!document.hidden&&!orientationBlocked()){
     const seconds=lastFlightFrame?Math.min(.04,(now-lastFlightFrame)/1000):0;
     lastFlightFrame=now;
     if(seconds>0){
@@ -1227,7 +1226,7 @@ let briefingReceived=false, beginRequested=false, radioListeners;
 function updateMissionLoad(){
   const {completed,total,failed}=missionLoad;
   const pending=completed<total;
-  if(beginRequested&&!pending){
+  if(beginRequested&&!pending&&!orientationBlocked()){
     beginRequested=false;
     $('beginMission').disabled=false;
     start();
@@ -1272,10 +1271,11 @@ $('soundToggle').addEventListener('click',toggleSound);
 $('briefingSoundToggle').addEventListener('click',toggleSound);
 $('panelSoundToggle').addEventListener('click',toggleSound);
 document.addEventListener('pointerdown',()=>{
+  if(orientationBlocked())return;
   DeadboltAudio.unlock();
   if(state.battle?.status==='active')DeadboltAudio.battlefield();
 },{capture:true});
-document.addEventListener('visibilitychange',()=>DeadboltAudio.background(document.hidden,state.battle?.status==='active'&&!state.ended));
+document.addEventListener('visibilitychange',()=>DeadboltAudio.background(document.hidden||orientationBlocked(),state.battle?.status==='active'&&!state.ended));
 renderSoundButton();
 $('loginForm').addEventListener('submit',event=>{
   event.preventDefault();
@@ -1289,6 +1289,15 @@ $('loginForm').addEventListener('submit',event=>{
 });
 $('openInventory').addEventListener('click',()=>openInventory());
 $('openEvidence').addEventListener('click',()=>openInventory('clue'));
+$('missionStatusBtn').addEventListener('click',()=>{
+  if(!state.started||state.ended)return;
+  const statusPanel=document.querySelector('#game .objective').cloneNode(true);
+  statusPanel.querySelector('[id]')?.removeAttribute('id');
+  setPanel('R-7 “BUCKET” / FIELD LOG','Mission status',
+    `${statusPanel.innerHTML}<ul class="compact-checklist">${$('checklist').innerHTML}</ul><p id="statusEvent"></p>`,'status');
+  $('statusEvent').textContent=state.message;
+  $('panelTitle').focus?.();
+});
 $('clueTab').addEventListener('click',()=>openInventory('clue',true));
 $('cargoTab').addEventListener('click',()=>openInventory('cargo',true));
 $('libraryTabs').addEventListener('keydown',event=>{
@@ -1304,7 +1313,7 @@ $('toggleLabels').addEventListener('click',()=>{
 $('restartBtn').addEventListener('click',restart);$('endingRestart').addEventListener('click',restart);$('closePanel').addEventListener('click',()=>panel.close());$('hintBtn').addEventListener('click',()=>hint());
 $('leftRoom').addEventListener('click',()=>moveFromCamera('left'));$('rightRoom').addEventListener('click',()=>moveFromCamera('right'));$('battleRetry').addEventListener('click',retryBattle);$('battleReturn').addEventListener('click',returnFromBattle);
 document.addEventListener('keydown',event=>{
-  if(panel.open||event.altKey||event.ctrlKey||event.metaKey)return;
+  if(orientationBlocked()||panel.open||event.altKey||event.ctrlKey||event.metaKey)return;
   DeadboltAudio.unlock();
   const key=event.key.toLowerCase();
   if(state.battle?.status==='active'){
@@ -1327,23 +1336,32 @@ if(typeof window!=='undefined')window.addEventListener('blur',()=>{
   flightInput.keys.clear();
   flightInput.heldFire=false;
 });
-const compactDisplay=typeof matchMedia==='function'?matchMedia('(pointer: coarse) and (max-width: 639px), (pointer: coarse) and (max-height: 459px)'):null;
-let displayAdviceDismissed=false;
-function checkDisplayAdvice(){
-  if(!compactDisplay)return;
-  const advice=$('viewportAdvice');
-  if(compactDisplay.matches&&!displayAdviceDismissed&&!state.started&&!$('intro').classList.contains('hidden')){
-    if(!advice.open)advice.showModal();
-  }else if(advice.open)advice.close();
+const portraitViewport=typeof matchMedia==='function'?matchMedia('(orientation: portrait)'):null;
+let portraitSince=null;
+function orientationBlocked(){return portraitViewport?.matches===true;}
+function updateOrientation(){
+  const notice=$('orientationNotice');
+  if(orientationBlocked()){
+    portraitSince??=Date.now();
+    resetFlightInput();
+    DeadboltAudio.background(true,false);
+    if(!notice.open)notice.showModal();
+  }else if(portraitSince!==null){
+    if(state.started&&!state.ended){
+      const paused=Date.now()-Math.max(state.startedAt,portraitSince);
+      state.startedAt+=paused;
+      state.deadline+=paused;
+    }
+    portraitSince=null;
+    if(notice.open)notice.close();
+    if(!document.hidden)DeadboltAudio.background(false,state.battle?.status==='active'&&!state.ended);
+    updateMissionLoad();
+    tick();
+  }
 }
-function dismissDisplayAdvice(){
-  displayAdviceDismissed=true;
-  $('viewportAdvice').close();
-  $('openBriefing').focus?.();
-}
-compactDisplay?.addEventListener('change',checkDisplayAdvice);
-$('continueOnPhone').addEventListener('click',dismissDisplayAdvice);
-$('viewportAdvice').addEventListener('cancel',event=>{event.preventDefault();dismissDisplayAdvice();});
+portraitViewport?.addEventListener('change',updateOrientation);
+$('orientationNotice').addEventListener('cancel',event=>event.preventDefault());
 show('intro');
+updateOrientation();
 setInterval(tick,180);
 if(typeof requestAnimationFrame==='function')requestAnimationFrame(battleFrame);
