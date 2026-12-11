@@ -18,6 +18,64 @@
   <link rel="stylesheet" href="viewport-fit.css?v=briefing-name-1">
   <link rel="stylesheet" href="deadbolt-preamble.css?v=opening-fit-1">
   <link rel="stylesheet" href="deadbolt-ending.css?v=direct-save-1">
+
+  <style>
+    /* Emergency lighting stays on the edges and never intercepts input. */
+    body[data-evacuation] {
+      --evacuation-cycle: 3.8s;
+      --evacuation-shadow: rgba(218, 37, 45, .46);
+    }
+    body[data-evacuation="urgent"] {
+      --evacuation-cycle: 2.8s;
+      --evacuation-shadow: rgba(236, 39, 46, .58);
+    }
+    body[data-evacuation="critical"] {
+      --evacuation-cycle: 2s;
+      --evacuation-shadow: rgba(244, 48, 54, .72);
+    }
+    body[data-evacuation] :is(#room, #battle) {
+      outline: 1px solid #d85b61;
+      outline-offset: -1px;
+    }
+    body[data-evacuation] #room .camera-picture::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background: radial-gradient(ellipse at 3% 0%, var(--evacuation-shadow), transparent 42%),
+                  radial-gradient(ellipse at 97% 0%, var(--evacuation-shadow), transparent 42%);
+      opacity: .62;
+      animation: deadbolt-emergency-glow var(--evacuation-cycle) ease-in-out infinite alternate;
+    }
+    body[data-evacuation] #room #hotspots { z-index: 2; }
+    @keyframes deadbolt-emergency-glow {
+      from { opacity: .24; }
+      to { opacity: .82; }
+    }
+    body[data-evacuation] :is(#timer, #battleTimer, [data-evacuation-label]) {
+      color: #ffb9b6;
+      text-shadow: 0 0 12px rgba(221, 40, 48, .6);
+    }
+    body[data-evacuation] #panel[open] .panel-head {
+      box-shadow: inset 0 2px #d85b61;
+    }
+    #evacuationAnnouncement {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      body[data-evacuation] #room .camera-picture::after {
+        animation: none;
+        opacity: .52;
+      }
+    }
+  </style>
 </head>
 <body class="crt-terminal">
   <div class="noise" aria-hidden="true"></div>
@@ -159,7 +217,7 @@
     </section>
 
     <section id="battle" class="battle screen hidden" aria-label="Defense encounter">
-      <div class="battle-heading"><div><p class="eyebrow gold">UFN SECURITY / LIVE ENGAGEMENT</p><h2>Defend UFN Deadbolt</h2><p>Take remote control of a UFN Attack Drone. Intercept five Ghost waves and keep the marked UFN shuttles clear of your fire.</p></div><div class="battle-clock"><span class="eyebrow">SELF-DESTRUCT</span><strong id="battleTimer">60:00</strong></div></div>
+      <div class="battle-heading"><div><p class="eyebrow gold">UFN SECURITY / LIVE ENGAGEMENT</p><h2>Defend UFN Deadbolt</h2><p>Take remote control of a UFN Attack Drone. Intercept five Ghost waves and keep the marked UFN shuttles clear of your fire.</p></div><div class="battle-clock"><span class="eyebrow" data-evacuation-label>SELF-DESTRUCT</span><strong id="battleTimer">60:00</strong></div></div>
       <div class="battle-hud"><div><span>ATTACK WAVE</span><strong id="battleWave">1 / 5</strong></div><div><span>STATION SHIELDS</span><strong id="battleShields">6 / 6</strong><meter id="shieldMeter" aria-label="Shield strength" min="0" max="6" value="6"></meter></div><div><span>BATTERY ENERGY</span><strong id="battleEnergy">6 / 6</strong><meter id="batteryMeter" aria-label="Battery charge" min="0" max="6" value="6"></meter></div><div><span>SCORE / STREAK</span><strong id="battleKills">0</strong></div></div>
       <div class="battle-layout">
         <div class="attack-viewport">
@@ -192,7 +250,7 @@
     </section>
 
     <section id="game" class="game screen compact-console hidden" aria-label="Escape room">
-      <div class="mission-strip"><div><span class="eyebrow">SELF-DESTRUCT</span><strong id="timer" class="timer">60:00</strong></div><div class="strip-status"><span class="eyebrow">STATION STATUS</span><strong id="stationStatus">OFFLINE</strong></div><div class="strip-status threat"><span class="eyebrow">EXTERNAL THREAT</span><strong id="threatStatus" data-active="false">NONE</strong></div><div class="strip-status"><span class="eyebrow">DRONE OPERATOR</span><strong id="operatorName">UFN-OPERATOR</strong></div></div>
+      <div class="mission-strip"><div><span class="eyebrow" data-evacuation-label>SELF-DESTRUCT</span><strong id="timer" class="timer">60:00</strong></div><div class="strip-status"><span class="eyebrow">STATION STATUS</span><strong id="stationStatus">OFFLINE</strong></div><div class="strip-status threat"><span class="eyebrow">EXTERNAL THREAT</span><strong id="threatStatus" data-active="false">NONE</strong></div><div class="strip-status"><span class="eyebrow">DRONE OPERATOR</span><strong id="operatorName">UFN-OPERATOR</strong></div></div>
       <div class="game-grid">
         <div class="main-column">
           <div class="camera-console">
@@ -331,5 +389,41 @@
   <script src="mission-preload.js?v=inventory-models-1" defer></script>
   <script src="deadbolt-share.js?v=adjusted-time-1" defer></script>
   <script src="game-v2.js?v=review-fixes-1" defer></script>
+
+  <div id="evacuationAnnouncement" role="status" aria-atomic="true"></div>
+  <script>
+    (() => {
+      const timer = document.getElementById('timer');
+      const game = document.getElementById('game');
+      const battle = document.getElementById('battle');
+      const announcement = document.getElementById('evacuationAnnouncement');
+      const labels = [...document.querySelectorAll('[data-evacuation-label]')];
+      const stages = {
+        warning: ['EVACUATE', 'Two minutes remaining. Evacuate.'],
+        urgent: ['FINAL MINUTE', 'One minute remaining.'],
+        critical: ['CRITICAL', 'Fifteen seconds remaining.']
+      };
+      let lastStage = '';
+      function updateEmergencyLighting() {
+        const match = /^(\d+):([0-5]\d)$/.exec(timer.textContent.trim());
+        const seconds = match ? Number(match[1]) * 60 + Number(match[2]) : 0;
+        const playing = !game.classList.contains('hidden') || !battle.classList.contains('hidden');
+        const stage = !playing || seconds <= 0 || seconds > 120 ? '' :
+          seconds <= 15 ? 'critical' : seconds <= 60 ? 'urgent' : 'warning';
+        if (stage === lastStage) return;
+        lastStage = stage;
+        if (stage) document.body.dataset.evacuation = stage;
+        else delete document.body.dataset.evacuation;
+        for (const label of labels) label.textContent = stage ? stages[stage][0] : 'SELF-DESTRUCT';
+        announcement.textContent = stage ? stages[stage][1] : '';
+      }
+      const observer = new MutationObserver(updateEmergencyLighting);
+      observer.observe(timer, {childList: true, characterData: true, subtree: true});
+      for (const screen of [game, battle]) {
+        observer.observe(screen, {attributes: true, attributeFilter: ['class']});
+      }
+      updateEmergencyLighting();
+    })();
+  </script>
 </body>
 </html>
