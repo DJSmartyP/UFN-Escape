@@ -2,7 +2,8 @@
 const DeadboltAudio=(()=>{
   const key='deadbolt-muted';
   let muted=localStorage.getItem(key)==='1';
-  let context,master,noiseBuffer,radio,music,ambience,cameraNoise;
+  let context,master,noiseBuffer,radio,music,ambience,cameraNoise,alarm;
+  let alarmPrimed=false,alarmPriming=false,backgrounded=false;
   let scene='intro';
   let radioResumable=false;
   const voices={
@@ -27,6 +28,7 @@ const DeadboltAudio=(()=>{
   };
   function unlock(){
     if(muted)return;
+    primeAlarm();
     playAmbience();
     const AudioContext=globalThis.AudioContext||globalThis.webkitAudioContext;
     if(!AudioContext)return;
@@ -113,6 +115,41 @@ const DeadboltAudio=(()=>{
     media.loop=loop;
     return media;
   }
+  const alarmMix={warning:[.18,1],urgent:[.23,1.18],critical:[.28,1.42]};
+  function alarmTrack(){
+    return alarm??=track('deadbolt-evacuation-alarm.mp3?v=1',.18,true);
+  }
+  function primeAlarm(){
+    // Unlock this specific media element silently during a player gesture.
+    if(alarmPrimed||alarmPriming||!navigator.userActivation?.isActive)return;
+    const media=alarmTrack();
+    alarmPriming=true;
+    media.muted=true;
+    media.play().then(()=>{
+      alarmPrimed=true;
+    }).catch(()=>{}).finally(()=>{
+      alarmPriming=false;
+      stop(media);
+      media.muted=muted;
+      syncAlarm();
+    });
+  }
+  function syncAlarm(){
+    if(alarmPriming)return;
+    const mix=alarmMix[document.body.dataset.evacuation];
+    const active=(scene==='game'||scene==='battle')&&mix;
+    if(!active||muted||backgrounded||document.hidden){
+      stop(alarm,!active);
+      return;
+    }
+    const media=alarmTrack();
+    media.muted=false;
+    [media.volume,media.playbackRate]=mix;
+    if(media.paused)media.play().then(()=>{alarmPrimed=true;}).catch(()=>{});
+  }
+  new MutationObserver(syncAlarm).observe(document.body,{
+    attributes:true,attributeFilter:['data-evacuation']
+  });
   function briefing(){
     unlock();
     if(muted||scene!=='briefing')return;
@@ -169,6 +206,7 @@ const DeadboltAudio=(()=>{
       stop(radio);
     }
     if(next!=='battle')stop(music);
+    syncAlarm();
     if(next==='game'||next==='preamble')playAmbience();
     else stop(ambience,next==='intro'||next==='ending'||next==='briefing');
   }
@@ -191,9 +229,12 @@ const DeadboltAudio=(()=>{
       if(scene==='battle'&&battleActive)battlefield();
       cue('connect');
     }
+    syncAlarm();
     return muted;
   }
   function background(hidden,battleActive){
+    backgrounded=hidden;
+    syncAlarm();
     if(hidden){
       cameraStatic(false);
       stop(music,false);
