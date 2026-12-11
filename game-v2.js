@@ -202,7 +202,67 @@ function prepareShareCard(){
     }
   });
 }
+let timeoutMission=null;
+function beginTimeout(){
+  if(state.ended||timeoutMission)return;
+  const mission=state;
+  timeoutMission=mission;
+  const feed=$('timeoutFeed');
+  const snow=$('timeoutSnow');
+  const blackout=$('timeoutBlackout');
+  const shell=document.querySelector('main.shell');
+  const battleVisible=!$('battle').classList.contains('hidden');
+  const battleCanvas=$('attackCanvas');
+  const view=battleVisible?battleCanvas.parentElement:document.querySelector('#room .camera-picture');
+  state.ended='lost';
+  state.finishedAt=Date.now();
+  recordCheckpoints();
+  $('timer').textContent=$('battleTimer').textContent='00:00';
+  if(panel.open)panel.close();
+  resetCameraTransfer();
+  resetFlightInput();
+  DeadboltAudio.battleEnded();
+  shell.inert=true;
+  blackout.hidden=false;
+  view.append(feed);
+  if(battleVisible){
+    const canvasBox=battleCanvas.getBoundingClientRect();
+    const viewBox=view.getBoundingClientRect();
+    feed.style.inset='auto';
+    feed.style.left=(canvasBox.left-viewBox.left)+'px';
+    feed.style.top=(canvasBox.top-viewBox.top)+'px';
+    feed.style.width=canvasBox.width+'px';
+    feed.style.height=canvasBox.height+'px';
+  }
+  feed.hidden=false;
+  const uplink=battleVisible?'ATTACK DRONE UPLINK':'R-7 UPLINK';
+  $('timeoutLabel').textContent='STATION BREACH // '+uplink;
+  document.body.dataset.timeoutPhase='blast';
+  DeadboltAudio.cue('explosion');
+  setTimeout(()=>{
+    document.body.dataset.timeoutPhase='static';
+    $('timeoutLabel').textContent=uplink+' // SIGNAL CORRUPTED';
+    snow.hidden=false;
+    startCameraSnow(matchMedia('(prefers-reduced-motion: reduce)').matches,'timeoutSnow');
+    setTimeout(()=>{
+      document.body.dataset.timeoutPhase='fade';
+      stopCameraSnow();
+      setTimeout(()=>{
+        timeoutMission=null;
+        finish(false);
+        shell.inert=false;
+        $('endingTitle').focus?.({preventScroll:true});
+        feed.hidden=true;
+        snow.hidden=true;
+        feed.removeAttribute('style');
+        blackout.hidden=true;
+        delete document.body.dataset.timeoutPhase;
+      },820);
+    },3000);
+  },850);
+}
 function finish(win){
+  if(timeoutMission)return;
   const freshDeparture=win&&!state.ended;
   if(!state.ended){
     state.ended=win?'won':'lost';
@@ -243,7 +303,7 @@ function finish(win){
   $('endingTitle').focus?.({preventScroll:true});
   if(typeof DeadboltShare!=='undefined'&&preparedShareCard?.mission!==state)prepareShareCard();
 }
-function tick(){if(!state.started||state.ended||orientationBlocked())return;const left=Math.max(0,state.deadline-Date.now());const time=`${String(Math.floor(Math.ceil(left/1000)/60)).padStart(2,'0')}:${String(Math.ceil(left/1000)%60).padStart(2,'0')}`;$('timer').textContent=time;$('battleTimer').textContent=time;if(left===0)finish(false);}
+function tick(){if(!state.started||state.ended||orientationBlocked())return;const left=Math.max(0,state.deadline-Date.now());const time=`${String(Math.floor(Math.ceil(left/1000)/60)).padStart(2,'0')}:${String(Math.ceil(left/1000)%60).padStart(2,'0')}`;$('timer').textContent=time;$('battleTimer').textContent=time;if(left===0)beginTimeout();}
 
 const itemInfo = {
   badge:{label:'UFN access badge',kind:'cargo',body:'The badge belonged to a station technician. Its portrait is abraded beyond recognition, but the magnetic strip survived the fire. The locker and the engineering hatch carry the same old UFN crest.',usable:true},
@@ -1181,7 +1241,7 @@ function retryBattle(){
   if(state.battle?.status!=='failed'||state.ended)return;
   state.retries++;
   state.deadline-=2*60*1000;
-  if(state.deadline<=Date.now()){finish(false);return;}
+  if(state.deadline<=Date.now()){beginTimeout();return;}
   startBattle();
 }
 function returnFromBattle(){
@@ -1485,7 +1545,7 @@ $('shareMyResult').addEventListener('click',async()=>{
 $('restartBtn').addEventListener('click',restart);$('endingRestart').addEventListener('click',restart);$('closePanel').addEventListener('click',()=>panel.close());$('hintBtn').addEventListener('click',()=>hint());
 $('leftRoom').addEventListener('click',()=>moveFromCamera('left'));$('rightRoom').addEventListener('click',()=>moveFromCamera('right'));$('battleRetry').addEventListener('click',retryBattle);$('battleReturn').addEventListener('click',returnFromBattle);
 document.addEventListener('keydown',event=>{
-  if(orientationBlocked()||panel.open||event.altKey||event.ctrlKey||event.metaKey)return;
+  if(timeoutMission||orientationBlocked()||panel.open||event.altKey||event.ctrlKey||event.metaKey)return;
   DeadboltAudio.unlock();
   const key=event.key.toLowerCase();
   if(state.battle?.status==='active'){
